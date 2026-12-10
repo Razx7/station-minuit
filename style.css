@@ -1,0 +1,31 @@
+/* Station Minuit — styles de l'interface (le rendu 3D est dans le canvas #rendu). */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: #d8d2c4; overflow: hidden;
+  font-family: "Courier New", ui-monospace, monospace; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; user-select: none; }
+#rendu { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 1.2rem; padding: 1.5rem; text-align: center;
+  background: radial-gradient(ellipse at center, #0b0907 0%, #000 70%); }
+.cache { display: none !important; }
+
+.titre { margin: 0; font-size: clamp(2.4rem, 9vw, 6rem); letter-spacing: .18em; font-weight: 700;
+  text-transform: uppercase; color: #e9e2d0; text-shadow: 0 0 18px rgba(255, 170, 60, .25); }
+.titre span { color: #c9361f; text-shadow: 0 0 14px rgba(201, 54, 31, .6);
+  animation: neon 5s infinite steps(1); }
+.sous-titre { margin: 0; max-width: 34rem; opacity: .7; font-size: clamp(.85rem, 2.6vw, 1rem); }
+.info { margin: 0; opacity: .5; font-size: .85rem; min-height: 1em; }
+
+button { font: inherit; font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase;
+  padding: .9rem 1.8rem; min-height: 48px; color: #e9e2d0; background: transparent;
+  border: 1px solid #6b5a44; cursor: pointer; }
+button:hover, button:focus-visible { border-color: #c9361f; color: #fff; outline: none;
+  box-shadow: 0 0 12px rgba(201, 54, 31, .35); }
+
+#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+  gap: 1rem; padding: max(.6rem, env(safe-area-inset-top)) 1rem .6rem; font-size: .95rem;
+  pointer-events: none; text-shadow: 0 0 4px #000; }
+
+@keyframes neon { 0%, 100% { opacity: 1; } 47% { opacity: .35; } 48% { opacity: 1; } 83% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .titre span { animation: none; } }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <title>Station Minuit</title>
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <canvas id="rendu" aria-hidden="true"></canvas>
+
+  <section id="ecran-titre" class="ecran">
+    <h1 class="titre">Station <span>Minuit</span></h1>
+    <p class="sous-titre">Une nuit. Une caisse. Des caméras. Et quelque chose dehors.</p>
+    <button id="btn-jouer" type="button">Commencer la nuit</button>
+    <p id="info-nuit" class="info"></p>
+  </section>
+
+  <div id="hud" class="cache">
+    <span id="hud-heure">0 h 00</span>
+    <span id="hud-nuit">Nuit 1</span>
+    <span id="hud-energie">Énergie 100 %</span>
+  </div>
+
+  <section id="ecran-fin" class="ecran cache">
+    <h2 id="fin-titre"></h2>
+    <button id="btn-retour" type="button">Retour</button>
+  </section>
+
+  <noscript>Station Minuit nécessite JavaScript.</noscript>
+
+  <script src="vendor/three.min.js?v=1"></script>
+  <script src="src/config.js?v=1"></script>
+  <script src="src/state.js?v=1"></script>
+  <script src="src/save.js?v=1"></script>
+  <script src="src/scene.js?v=1"></script>
+  <script src="src/models.js?v=1"></script>
+  <script src="src/lights.js?v=1"></script>
+  <script src="src/doors.js?v=1"></script>
+  <script src="src/cameras.js?v=1"></script>
+  <script src="src/power.js?v=1"></script>
+  <script src="src/ai.js?v=1"></script>
+  <script src="src/audio.js?v=1"></script>
+  <script src="src/ui.js?v=1"></script>
+  <script src="src/loop.js?v=1"></script>
+</body>
+</html>
