@@ -3,8 +3,9 @@
    auvent, néon verdâtre de la boutique (seul à projeter des ombres, en qualité haute),
    lueur rouge de l'enseigne, lampadaire sodium du parking. + une lumière d'ambiance. */
 (function () {
-  var N = SM.config.neon, I = SM.config.interieur;
+  var N = SM.config.neon, I = SM.config.interieur, LP = SM.config.defense.lampe;
   var sources = {}, gres = null, chrono = 0, prochain = 2, sequence = [], calme = false, ombre = false;
+  var nuit = false, enseigne = null;   // réglages de l'enseigne, restaurés au menu
 
   function point(couleur, intensite, distance, x, y, z) {
     var l = new THREE.PointLight(couleur, intensite, distance, 2);
@@ -39,6 +40,9 @@
       sc.add(new THREE.HemisphereLight(0x22324a, 0x040404, 0.32));
       sources.auvent = point(0xe8f0ff, 45, 18, 0, 3.8, 2);
       sources.enseigne = point(0xff3b2f, 22, 13, 8.2, 5.2, 6.8);   // reste dehors : n'éclaire pas la boutique
+      // La nuit, la même lumière sert de lampe de porte (on reste à 4 lumières dynamiques).
+      sources.lampe = sources.enseigne;
+      enseigne = { couleur: 0xff3b2f, intensite: 22, distance: 13, position: sources.enseigne.position.clone() };
       sources.lampadaire = point(0xffa53d, 38, 15, -15, 6.2, -6.6);
       var s = new THREE.SpotLight(0xa8ffcf, 22, 14, 1.2, 0.7, 2);
       s.position.set(0.6, 3.05, -7.6);
@@ -67,7 +71,26 @@
       });
     },
 
+    /** Lampe de porte : allume le côté demandé (null : éteinte). Un seul côté à la fois. */
+    lampe: function (cote) {
+      var l = sources.lampe;
+      if (!l || !nuit || SM.power.enPanne) return;
+      if (!cote) { l.intensity = 0; return; }
+      l.position.fromArray(LP[cote]);
+      l.intensity = LP.intensite;
+    },
+
+    /** Bascule entre l'enseigne (menu) et la lampe de porte (nuit). */
+    modeNuit: function (oui) {
+      var l = sources.lampe;
+      nuit = oui;
+      if (!l) return;
+      if (oui) { l.color.setHex(LP.couleur); l.distance = LP.distance; l.intensity = 0; }
+      else { l.color.setHex(enseigne.couleur); l.distance = enseigne.distance; l.intensity = enseigne.intensite; l.position.copy(enseigne.position); }
+    },
+
     allumer: function (oui) {
+      if (SM.power.enPanne) return;
       this.tubeAllume = oui;
       gres = gres || cible();
       if (gres.lumiere) gres.lumiere.intensity = oui ? gres.base : gres.base * 0.08;
@@ -75,7 +98,9 @@
     },
 
     update: function (dt) {
-      if (!sources.neon || calme) return;
+      var enNuit = SM.state.phase !== 'titre';
+      if (enNuit !== nuit) this.modeNuit(enNuit);
+      if (!sources.neon || calme || SM.power.enPanne) return;
       chrono += dt;
       if (sequence.length) {
         if (chrono >= sequence[0]) { chrono = 0; sequence.shift(); this.allumer(!this.tubeAllume); }

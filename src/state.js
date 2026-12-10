@@ -9,7 +9,9 @@
     temps: 0,           // secondes écoulées dans la nuit
     heure: C.nuit.heureDebut,
     energie: C.energie.depart,
-    portes: { gauche: false, droite: false },
+    portes: { gauche: false, droite: false },     // true = rideau fermé (ou en train de descendre)
+    lumieres: { gauche: false, droite: false },
+    attaque: null,      // { t, cause } pendant le sursaut final
     cameraActive: null,
     pause: false,
 
@@ -22,6 +24,8 @@
       this.energie = C.energie.depart;
       this.portes.gauche = false;
       this.portes.droite = false;
+      this.lumieres.gauche = this.lumieres.droite = false;
+      this.attaque = null;
       this.cameraActive = null;
       this.pause = false;
     }

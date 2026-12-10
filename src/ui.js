@@ -20,7 +20,9 @@
   function montrer(id) {
     ecrans.forEach(function (e) { $(e).classList.toggle('cache', e !== id); });
     actif = id;
-    hud.boite.classList.toggle('cache', SM.state.phase !== 'nuit' || id === 'ecran-fin');
+    var enJeu = SM.state.phase === 'nuit' && id !== 'ecran-fin';
+    hud.boite.classList.toggle('cache', !enJeu);
+    hud.defense.classList.toggle('cache', !enJeu || id !== null);
     var f = focusables()[0];
     if (f) f.focus({ preventScroll: true });
     else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -49,7 +51,8 @@
 
   SM.ui = {
     init: function () {
-      ['boite:hud', 'heure:hud-heure', 'nuit:hud-nuit', 'energie:hud-energie'].forEach(function (c) {
+      ['boite:hud', 'heure:hud-heure', 'nuit:hud-nuit', 'energie:hud-energie', 'usage:hud-usage',
+        'defense:defense'].forEach(function (c) {
         var p = c.split(':'); hud[p[0]] = $(p[1]);
       });
       document.addEventListener('keydown', clavier);
@@ -108,6 +111,12 @@
       hud.heure.textContent = h + ' h ' + (m < 10 ? '0' : '') + m;
       hud.nuit.textContent = 'Nuit ' + s.nuit;
       hud.energie.textContent = 'Énergie ' + Math.ceil(s.energie) + ' %';
+      var u = SM.power.enPanne ? 0 : SM.power.usage();
+      if (hud.usage.dataset.n !== String(u)) {
+        hud.usage.dataset.n = u;
+        hud.usage.setAttribute('aria-label', 'Usage ' + u + ' sur ' + SM.config.energie.barres);
+        Array.prototype.forEach.call(hud.usage.children, function (b, i) { b.classList.toggle('on', i < u); });
+      }
     }
   };
 })();

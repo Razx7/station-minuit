@@ -72,7 +72,7 @@
     commencer: function () { SM.options.set('avertissementVu', true); lancer(attente || 'nouvelle'); attente = null; },
     pause: function () { SM.menu.pause(); },
     reprendre: function () { SM.menu.reprendre(); },
-    quitter: function () { SM.ui.afficherTitre(); },
+    quitter: function () { SM.power.retablir(); SM.ui.afficherTitre(); },
     suite: function () { SM.loop.lancerNuit(SM.save.lire().nuitMax); }
   };
 
@@ -114,11 +114,11 @@
       SM.ui.afficherSeul(null);
     },
 
-    afficherFin: function (victoire, nuit) {
+    afficherFin: function (victoire, nuit, cause) {
       var derniere = nuit >= SM.config.nuit.nombre;
       $('fin-titre').textContent = victoire
         ? (derniere ? '6 h 00. La dernière nuit est passée.' : '6 h 00. Vous avez tenu.')
-        : 'La station s\'est éteinte.';
+        : cause === 'panne' ? 'Plus de courant. Il vous a trouvé dans le noir.' : 'Le rideau était levé.';
       var suite = $('btn-suite');
       suite.textContent = victoire ? 'Nuit suivante' : 'Réessayer la nuit ' + nuit;
       suite.classList.toggle('cache', victoire && derniere);

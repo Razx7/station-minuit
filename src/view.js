@@ -1,25 +1,25 @@
 'use strict';
 /* Regard à la première personne, assis derrière le comptoir.
-   Souris près des bords (ou flèches / Q-D) pour tourner, glisser au doigt sur mobile.
+   Souris près des bords (ou flèches gauche/droite) pour tourner, glisser au doigt sur mobile.
    Lacet limité à ±lacetMax, léger tangage selon la hauteur de la souris. */
 (function () {
   var I = SM.config.interieur, R = SM.config.rendu;
   var max = I.lacetMax * Math.PI / 180, maxT = I.tangageMax * Math.PI / 180;
   var lacet = 0, cibleLacet = 0, tangage = 0, cibleTangage = 0, t = 0;
-  var dedans = false, sens = 1, calme = false;
+  var dedans = false, sens = 1, calme = false, secousse = 0, secousseMax = 1;
   var souris = null, doigt = null, touches = { gauche: false, droite: false };
   var dernierToucher = -1e9;   // les navigateurs émulent la souris après un toucher : on l'ignore
 
   function actif() {
-    return SM.state.phase === 'nuit' && !SM.state.pause && SM.ui.ecranActif() === null;
+    return SM.state.phase === 'nuit' && !SM.state.pause && !SM.state.attaque && SM.ui.ecranActif() === null;
   }
 
   function borner() { cibleLacet = Math.max(-max, Math.min(max, cibleLacet)); }
 
   function touche(ev, oui) {
     var k = ev.key.toLowerCase();
-    if (k === 'arrowleft' || k === 'q' || k === 'a') touches.gauche = oui && actif();
-    else if (k === 'arrowright' || k === 'd') touches.droite = oui && actif();
+    if (k === 'arrowleft') touches.gauche = oui && actif();   // Q/D : lumières (doors.js)
+    else if (k === 'arrowright') touches.droite = oui && actif();
   }
 
   SM.view = {
@@ -60,8 +60,11 @@
 
     /** Remet le regard droit devant (début de nuit). */
     reinitialiser: function () {
-      lacet = cibleLacet = tangage = cibleTangage = 0;
+      lacet = cibleLacet = tangage = cibleTangage = secousse = 0;
     },
+
+    /** Secousse de caméra (désactivée par « réduire les flashs et les secousses »). */
+    secouer: function (duree) { if (!calme) { secousse = secousseMax = duree; } },
 
     lacet: function () { return lacet; },
     lacetMax: max,
@@ -90,8 +93,10 @@
       t += dt;
       var s = I.siege, souffle = calme ? 0 : Math.sin(t * 1.3) * 0.006;
       var cam = SM.scene.camera;
-      cam.position.set(s[0], s[1] + souffle, s[2]);
-      cam.rotation.set(tangage, Math.PI + lacet, 0, 'YXZ');
+      var a = 0;
+      if (secousse > 0) { secousse = Math.max(0, secousse - dt); a = 0.04 * secousse / secousseMax; }
+      cam.position.set(s[0] + (Math.random() - 0.5) * a, s[1] + souffle + (Math.random() - 0.5) * a, s[2]);
+      cam.rotation.set(tangage + (Math.random() - 0.5) * a, Math.PI + lacet + (Math.random() - 0.5) * a, 0, 'YXZ');
     }
   };
 })();

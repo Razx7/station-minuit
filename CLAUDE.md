@@ -9,7 +9,8 @@ Jeu d'horreur 3D (survie à la caméra, station-service, de nuit). **Français p
   démarrage/boucle/nuit · `ui.js` pile d'écrans, clavier, HUD · `menu.js` menus, néon.
 - `scene.js` renderer/brouillard · `textures.js` canvas + cube partagé · `models.js`
   extérieur · `interior.js` boutique · `lights.js` · `weather.js` pluie · `view.js` regard
-  · `fx.js` grain/vignette · `doors.js` · `cameras.js` · `power.js` · `ai.js` · `audio.js`.
+  · `fx.js` grain/vignette · `doors.js` rideaux/lampes/panneaux · `power.js` énergie/panne
+  · `monster.js` le Pompiste · `ai.js` visites/attaque · `cameras.js` · `audio.js`.
 - `tools/check.js` test Playwright · `tools/map.sh` carte · `tools/bump-version.sh` ?v=.
 
 ## Méthode
@@ -29,6 +30,7 @@ Jeu d'horreur 3D (survie à la caméra, station-service, de nuit). **Français p
 - Bureau et mobile (tactile) toujours jouables ; menus au clavier (flèches, Entrée, Échap).
 - Écrans : `SM.ui.ouvrir/retour/afficherSeul`, classe `.cache`, jamais de style inline.
 - Option « réduire les flashs et les secousses » respectée par tout nouvel effet.
+- Défaite uniquement via `SM.ai.attaque(cause)` ; touches : A/E rideaux, Q/D lumières.
 - Budget mobile : 4 lumières dynamiques max, ombres en qualité haute seulement, boîtes via
   `SM.models.boite` (cube partagé), objets répétés en `InstancedMesh`.
 - Repère : boutique x∈[−7,5 ; 7,5], z∈[−11 ; −5], vitre vers +z ; joueur assis en

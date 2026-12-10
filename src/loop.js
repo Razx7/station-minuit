@@ -3,16 +3,16 @@
 (function () {
   var N = SM.config.nuit;
   var ordre = ['options', 'scene', 'textures', 'models', 'interior', 'lights', 'weather', 'view', 'fx',
-    'doors', 'cameras', 'power', 'ai', 'audio', 'ui', 'menu'];
+    'doors', 'cameras', 'power', 'monster', 'ai', 'audio', 'ui', 'menu'];
   var dernier = 0, actif = false;
 
   function avancerNuit(dt) {
     var s = SM.state;
-    if (s.phase !== 'nuit' || s.pause) return;
+    if (s.phase !== 'nuit' || s.pause || s.attaque) return;
     s.temps += dt;
     s.heure = N.heureDebut + (N.heureFin - N.heureDebut) * Math.min(1, s.temps / N.dureeSecondes);
+    // 6 h : victoire, même pendant une panne (la défaite passe par SM.ai.attaque).
     if (s.temps >= N.dureeSecondes) SM.loop.finNuit(true);
-    else if (s.energie <= 0) SM.loop.finNuit(false);
   }
 
   function image(t) {
@@ -41,16 +41,23 @@
       var d = SM.save.lire();
       d.nuitMax = Math.max(d.nuitMax, n);
       SM.save.ecrire(d);
+      SM.power.retablir();
       SM.state.nouvelleNuit(n);
       SM.view.reinitialiser();
+      SM.doors.reinitialiser();
+      SM.ai.reinitialiser();
       SM.ui.afficherSeul(null);
     },
 
-    finNuit: function (victoire) {
+    /** Fin de nuit : victoire à 6 h, ou défaite (cause : 'porte' ou 'panne'). */
+    finNuit: function (victoire, cause) {
       var s = SM.state;
       s.phase = victoire ? 'victoire' : 'defaite';
+      s.attaque = null;
+      SM.doors.relacherTout();
+      SM.monster.cacher();
       if (victoire) SM.save.debloquer(s.nuit + 1);
-      SM.menu.afficherFin(victoire, s.nuit);
+      SM.menu.afficherFin(victoire, s.nuit, cause);
     }
   };
 

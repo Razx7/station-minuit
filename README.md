@@ -9,11 +9,9 @@ sons synthétisés en Web Audio. Aucun asset externe, aucune ressource distante.
 
 **Jouer en ligne :** https://razx7.github.io/station-minuit/
 
-> État actuel (v0.3.0) : menu principal sur fond 3D (la station vue de la route, de nuit,
-> sous la pluie), options, avertissement, pause, et l'intérieur de la boutique en vue
-> assise : comptoir, caisse, écran de surveillance, rayons, frigo éclairé, ventilateur,
-> horloge à l'heure du jeu, couloir de la réserve à gauche, porte du parking à droite.
-> Les caméras, les portes et les présences arrivent dans les prochaines étapes.
+> État actuel (v0.4.0) : menu, options, intérieur en vue assise et système de défense
+> (rideaux de fer, lumières de porte, énergie, panne) contre le Pompiste.
+> Les caméras de surveillance arrivent dans une prochaine étape.
 
 ## Comment jouer
 
@@ -33,13 +31,30 @@ réussie débloque la suivante (progression sauvegardée dans le navigateur).
 | Régler un curseur        | glisser, ou flèches gauche/droite     | glisser                 |
 | Revenir en arrière       | Échap ou « Retour »                   | « Retour »              |
 | Pause / reprendre        | Échap                                 | bouton ❚❚ en haut à droite |
-| Regarder à gauche/droite | approcher la souris d'un bord, ou flèches gauche/droite (ou Q/D) | glisser du doigt |
-| Caméras, portes, lampe   | *à venir*                             | *à venir*               |
+| Regarder à gauche/droite | approcher la souris d'un bord, ou flèches gauche/droite | glisser du doigt |
+| Rideau gauche / droit    | A / E, ou clic sur PORTE du panneau   | bouton « Porte »        |
+| Lumière gauche / droite  | maintenir Q / D, ou LUMIÈRE du panneau | maintenir « Lumière »  |
+| Caméras                  | *à venir*                             | *à venir*               |
 
 Assis derrière le comptoir, le regard tourne de 75° de chaque côté (150° au total) ;
 la hauteur de la souris incline légèrement la vue. La vitesse suit la sensibilité du regard.
 
 La nuit se met aussi en pause quand l'onglet passe en arrière-plan.
+
+## Défense
+
+De chaque côté du comptoir, un panneau commande la porte de ce côté : le couloir de la
+réserve à gauche, la porte du parking à droite.
+
+- **LUMIÈRE** éclaire la porte tant qu'on la maintient. Le Pompiste n'est visible qu'ainsi ;
+  une alerte retentit la première fois qu'on le voit à chaque visite.
+- **PORTE** baisse ou remonte un rideau de fer (animation et bruit métallique).
+- Le Pompiste reste quelques secondes à une porte : si le rideau est baissé à la fin, il
+  cogne et repart ; sinon, il attaque. Ses visites s'accélèrent de nuit en nuit.
+- **Énergie** : de 100 % à 0 %, consommation de base plus chaque rideau baissé, chaque
+  lumière allumée et la caméra. Le HUD affiche le pourcentage et 5 barres d'usage.
+- **À 0 %** : tout s'éteint, les rideaux remontent, 10 à 20 secondes de tension (battements
+  de cœur), puis l'attaque, sauf si 6 h arrive avant.
 
 ## Menu principal
 
@@ -71,10 +86,11 @@ src/lights.js       éclairage, tube qui grésille (SM.lights)
 src/weather.js      pluie (SM.weather)
 src/view.js         regard assis à la première personne (SM.view)
 src/fx.js           grain et vignettage, en calque CSS (SM.fx)
-src/doors.js        portes (SM.doors)
 src/cameras.js      caméras de surveillance (SM.cameras)
-src/power.js        énergie (SM.power)
-src/ai.js           présences nocturnes (SM.ai)
+src/doors.js        rideaux, lampes, panneaux et commandes de défense (SM.doors)
+src/power.js        énergie, barres d'usage, panne (SM.power)
+src/monster.js      le Pompiste : modèle, apparition, sursaut (SM.monster)
+src/ai.js           visites du Pompiste, alerte, attaque (SM.ai)
 src/audio.js        sons Web Audio (SM.audio)
 tools/check.js      vérification Playwright bureau + mobile
 tools/map.sh        carte des fonctions d'un fichier
@@ -88,7 +104,9 @@ Un module qui dépend des préférences ajoute `appliquerOptions(valeurs)`, appe
 ## Réglages
 
 Tout est dans `src/config.js` : durée d'une nuit (`nuit.dureeSecondes`), nombre de nuits,
-énergie de départ et consommation par équipement, rendu (champ de vision, brouillard,
+énergie (`energie` : départ, consommation par équipement, barres, durée de la tension en
+panne), défense (`defense` : touches, vitesse des rideaux, lampe, position des panneaux),
+le Pompiste (`ai` : délais de visite, temps de présence, difficulté par nuit, sursaut), rendu (champ de vision, brouillard,
 résolution max), caméra du menu (`menu`), pluie (`pluie`), grésillement des néons (`neon`),
 intérieur (`interieur` : position assise, champ de vision, angle maximal, vitesses du regard,
 brouillard, ventilateur, taille des ombres), grain et vignettage (`fx`),
@@ -102,7 +120,8 @@ Deux entrées localStorage : `station-minuit.v1` (progression) et
 Objectif : 60 images/s sur un téléphone moyen.
 
 - 4 lumières dynamiques au plus (auvent, néon de la boutique, enseigne, lampadaire) et une
-  lumière d'ambiance ; `tools/check.js` le vérifie.
+  lumière d'ambiance ; `tools/check.js` le vérifie. La nuit, la lumière de l'enseigne sert
+  de lampe de porte (une seule porte éclairée à la fois, la gauche si les deux).
 - Ombres seulement en qualité haute (le néon de la boutique, carte de 1024 px) ; la qualité
   basse, par défaut sur écran tactile, coupe aussi la résolution à 1× et réduit la pluie.
 - Un seul cube unité partagé pour les boîtes du décor, produits des rayons en une seule
@@ -119,7 +138,9 @@ node tools/check.js
 Le test parcourt, en bureau puis en mobile : menu (Continuer grisé, néon qui grésille),
 options sauvegardées, aide, crédits, navigation clavier, avertissement, nuit (budget de
 lumières, ombres selon la qualité), regard jusqu'aux butées de ±75° (souris ou glisser),
-pause et reprise, puis rechargement (Continuer actif, options conservées).
+pause et reprise, défense (rideaux au clavier, au toucher et au clic sur le panneau 3D,
+consommation et barres, Pompiste invisible dans le noir puis visible avec alerte, repli
+devant un rideau baissé, attaque devant une porte ouverte, panne, victoire à 6 h en panne), puis rechargement (Continuer actif, options conservées).
 
 Option `--captures` : enregistre des PNG dans `captures/` (ignoré par git).
 Option `--duree=5000` : observe la nuit plus longtemps (en ms).

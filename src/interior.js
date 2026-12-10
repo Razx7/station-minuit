@@ -128,7 +128,8 @@
     var tx = new THREE.CanvasTexture(c);
     tx.colorSpace = THREE.SRGBColorSpace;
     ecran = { canvas: c, ctx: c.getContext('2d'), texture: tx };
-    panneau(g, 0.46, 0.36, new THREE.MeshBasicMaterial({ map: tx }), 1.25, 1.28, -9.065, Math.PI);
+    mat.ecranSurveillance = new THREE.MeshBasicMaterial({ map: tx });
+    panneau(g, 0.46, 0.36, mat.ecranSurveillance, 1.25, 1.28, -9.065, Math.PI);
     dessinerEcran();
   }
 
@@ -252,7 +253,7 @@
       aiguilles[0].rotation.z = -(h % 12) / 12 * Math.PI * 2;
       aiguilles[1].rotation.z = -(h % 1) * Math.PI * 2;
       chronoEcran += dt;
-      if (chronoEcran > 0.12) { chronoEcran = 0; dessinerEcran(); }
+      if (chronoEcran > 0.12 && !SM.power.enPanne) { chronoEcran = 0; dessinerEcran(); }
     }
   };
 })();

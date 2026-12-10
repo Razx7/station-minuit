@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#06080b">
   <title>Station Minuit</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <canvas id="rendu" aria-hidden="true"></canvas>
@@ -30,11 +30,15 @@
       <h2 id="titre-aide">Comment jouer</h2>
       <p>Vous tenez seul la station de minuit à 6 h. Depuis le bureau derrière la caisse,
         surveillez la station sur les caméras et fermez les portes quand quelque chose approche.</p>
-      <p>Caméras, portes et lumières consomment de l'énergie. Si elle tombe à zéro, la station
-        s'éteint… et vous n'êtes plus seul. Tenez jusqu'à l'aube pour débloquer la nuit suivante.</p>
+      <p>Quelque chose vient se poster aux portes. Dans le noir, il est invisible : allumez la
+        lumière pour vérifier, et baissez le rideau de fer s'il est là.</p>
+      <p>Rideaux, lumières et caméras consomment de l'énergie. Si elle tombe à zéro, la station
+        s'éteint et les rideaux remontent. Tenez jusqu'à 6 h pour débloquer la nuit suivante.</p>
       <h3>Commandes</h3>
       <dl class="commandes">
         <dt>Regarder</dt><dd>approcher la souris des bords, flèches gauche/droite, ou glisser du doigt</dd>
+        <dt>Portes</dt><dd>A (gauche) et E (droite), clic sur PORTE, ou boutons à l'écran</dd>
+        <dt>Lumières</dt><dd>maintenir Q (gauche) ou D (droite), ou LUMIÈRE</dd>
         <dt>Menus</dt><dd>souris, toucher, ou flèches haut/bas puis Entrée</dd>
         <dt>Pause</dt><dd>Échap, ou le bouton ❚❚ en haut à droite</dd>
         <dt>Retour</dt><dd>Échap dans un sous-menu</dd>
@@ -125,31 +129,45 @@
     <span id="hud-heure">0 h 00</span>
     <span id="hud-nuit">Nuit 1</span>
     <span id="hud-energie">Énergie 100 %</span>
+    <span id="hud-usage" class="usage" role="img" aria-label="Usage 1 sur 5"><i></i><i></i><i></i><i></i><i></i></span>
     <button type="button" id="btn-pause" data-action="pause" aria-label="Pause">❚❚</button>
+  </div>
+
+  <!-- Défense au toucher (écrans tactiles) ; au clavier : A/E portes, Q/D lumières -->
+  <div id="defense" class="cache">
+    <div class="cote">
+      <button type="button" data-defense="porte-gauche" aria-pressed="false">Porte</button>
+      <button type="button" data-defense="lumiere-gauche" aria-pressed="false">Lumière</button>
+    </div>
+    <div class="cote">
+      <button type="button" data-defense="lumiere-droite" aria-pressed="false">Lumière</button>
+      <button type="button" data-defense="porte-droite" aria-pressed="false">Porte</button>
+    </div>
   </div>
 
   <noscript>Station Minuit nécessite JavaScript.</noscript>
 
-  <script src="vendor/three.min.js?v=3"></script>
-  <script src="src/config.js?v=3"></script>
-  <script src="src/state.js?v=3"></script>
-  <script src="src/save.js?v=3"></script>
-  <script src="src/options.js?v=3"></script>
-  <script src="src/scene.js?v=3"></script>
-  <script src="src/textures.js?v=3"></script>
-  <script src="src/models.js?v=3"></script>
-  <script src="src/interior.js?v=3"></script>
-  <script src="src/lights.js?v=3"></script>
-  <script src="src/weather.js?v=3"></script>
-  <script src="src/view.js?v=3"></script>
-  <script src="src/fx.js?v=3"></script>
-  <script src="src/doors.js?v=3"></script>
-  <script src="src/cameras.js?v=3"></script>
-  <script src="src/power.js?v=3"></script>
-  <script src="src/ai.js?v=3"></script>
-  <script src="src/audio.js?v=3"></script>
-  <script src="src/ui.js?v=3"></script>
-  <script src="src/menu.js?v=3"></script>
-  <script src="src/loop.js?v=3"></script>
+  <script src="vendor/three.min.js?v=4"></script>
+  <script src="src/config.js?v=4"></script>
+  <script src="src/state.js?v=4"></script>
+  <script src="src/save.js?v=4"></script>
+  <script src="src/options.js?v=4"></script>
+  <script src="src/scene.js?v=4"></script>
+  <script src="src/textures.js?v=4"></script>
+  <script src="src/models.js?v=4"></script>
+  <script src="src/interior.js?v=4"></script>
+  <script src="src/lights.js?v=4"></script>
+  <script src="src/weather.js?v=4"></script>
+  <script src="src/view.js?v=4"></script>
+  <script src="src/fx.js?v=4"></script>
+  <script src="src/doors.js?v=4"></script>
+  <script src="src/cameras.js?v=4"></script>
+  <script src="src/power.js?v=4"></script>
+  <script src="src/monster.js?v=4"></script>
+  <script src="src/ai.js?v=4"></script>
+  <script src="src/audio.js?v=4"></script>
+  <script src="src/ui.js?v=4"></script>
+  <script src="src/menu.js?v=4"></script>
+  <script src="src/loop.js?v=4"></script>
 </body>
 </html>

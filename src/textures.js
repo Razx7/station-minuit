@@ -142,6 +142,12 @@
       d.addColorStop(0, 'rgba(170,215,235,.5)'); d.addColorStop(1, 'rgba(170,215,235,0)');
       g.fillStyle = d; g.fillRect(0, 0, l, h);
     },
+    rideau: function (g, l, h) {                                       // tôle ondulée
+      var d = g.createLinearGradient(0, 0, 0, h);
+      d.addColorStop(0, '#8c9093'); d.addColorStop(0.5, '#4c5154'); d.addColorStop(1, '#a3a7a9');
+      g.fillStyle = d; g.fillRect(0, 0, l, h);
+      bruit(g, l, h, 120, ['rgba(90,60,30,.35)', 'rgba(0,0,0,.2)'], 2);   // rouille
+    },
     porteReserve: function (g, l, h) {
       g.fillStyle = '#4c4a42'; g.fillRect(0, 0, l, h);
       taches(g, l, h, 6, 'rgba(20,15,10,.5)', 30);
@@ -194,6 +200,15 @@
     get: function (nom, taille, repX, repY) {
       var t = taille || [256, 256];
       return texture(t[0], t[1], dessins[nom], repX, repY);
+    },
+
+    /** Étiquette de bouton : texte centré sur fond uni. */
+    etiquette: function (texte, fond, encre) {
+      return texture(128, 64, function (g, l, h) {
+        g.fillStyle = fond; g.fillRect(0, 0, l, h);
+        g.fillStyle = encre; g.font = 'bold 22px monospace'; g.textAlign = 'center';
+        g.fillText(texte, l / 2, h / 2 + 8);
+      });
     },
 
     affiche: function (i) { return texture(128, 180, dessinAffiche(affiches[i % affiches.length])); },

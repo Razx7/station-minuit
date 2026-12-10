@@ -86,7 +86,29 @@ input:focus-visible { outline: 2px solid #f0a84a; outline-offset: 3px; }
 #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 1.5rem;
   padding: max(.5rem, env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right)) .5rem max(1rem, env(safe-area-inset-left));
   font-size: .95rem; pointer-events: none; text-shadow: 0 0 4px #000; }
-#hud-energie { margin-right: auto; }
+#hud-energie { white-space: nowrap; }
+.usage { display: inline-flex; gap: 3px; margin-right: auto; }
+.usage i { width: 9px; height: 16px; border: 1px solid rgba(217, 212, 199, .35); }
+.usage i.on { background: #6fbf73; border-color: #6fbf73; }
+.usage[data-n="3"] i.on { background: #f0a84a; border-color: #f0a84a; }
+.usage[data-n="4"] i.on, .usage[data-n="5"] i.on { background: #ff3b2f; border-color: #ff3b2f; }
+
+/* Boutons de défense tactiles, en bas de chaque côté (masqués avec souris et clavier) */
+#defense { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between;
+  padding: 0 max(.8rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(.8rem, env(safe-area-inset-left));
+  pointer-events: none; }
+#defense .cote { display: flex; gap: .5rem; }
+#defense button { pointer-events: auto; min-width: 72px; min-height: 56px; padding: .4rem .6rem; font-size: .85rem;
+  color: #d9d4c7; background: rgba(6, 8, 11, .55); border: 1px solid rgba(217, 212, 199, .3);
+  touch-action: none; -webkit-user-select: none; }
+#defense button[data-defense^="porte"][aria-pressed="true"] { border-color: #ff3b2f; color: #fff; background: rgba(255, 59, 47, .25); }
+#defense button[data-defense^="lumiere"][aria-pressed="true"] { border-color: #f0a84a; color: #fff; background: rgba(240, 168, 74, .3); }
+@media (pointer: fine) { #defense { display: none; } }
+
+/* Éclair rouge de l'attaque (supprimé si « réduire les flashs ») */
+#fx::after { content: ""; position: absolute; inset: 0; background: #8a0d06; opacity: 0; }
+#fx.flash::after { animation: eclair 1.2s ease-out; }
+@keyframes eclair { 0% { opacity: .75; } 12% { opacity: .1; } 20% { opacity: .55; } 100% { opacity: 0; } }
 #btn-pause { pointer-events: auto; min-width: 48px; min-height: 48px; font-size: 1rem; color: #d9d4c7;
   border: 1px solid rgba(217, 212, 199, .3); }
 #btn-pause:focus { outline: none; border-color: #f0a84a; color: #fff; }

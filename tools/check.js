@@ -115,6 +115,7 @@ async function verifier(navigateur, profil) {
   attendu(await visible('#ecran-avertissement'), 'avertissement absent avant la première partie');
   await capture('avertissement');
   await appuyer('[data-action="commencer"]');
+  await page.evaluate(() => SM.ai.suspendre(9999));                       // le Pompiste attend les tests de défense
   if (!tactile) await page.mouse.move(vue.width / 2, vue.height / 2);   // hors des bords : regard fixe
   await page.waitForTimeout(duree);
   let e = await etat();
@@ -169,7 +170,96 @@ async function verifier(navigateur, profil) {
   e = await etat();
   attendu(!e.pause && e.ecran === null, 'reprise après pause ratée');
 
-  // 7. Rechargement : sauvegarde et options conservées, pas de second avertissement
+  // 7. Défense : rideaux, lumières, Pompiste, panne
+  const ev = f => page.evaluate(f);
+  const attendre = (f, arg, ms = 4000) => page.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
+  const relancer = async () => {   // écran de fin → nouvelle nuit, Pompiste tenu à l'écart
+    await appuyer('#btn-suite');
+    await ev(() => SM.ai.suspendre(9999));
+    if (!tactile) await page.mouse.move(vue.width / 2, vue.height / 2);
+  };
+  attendu(await visible('#defense') === tactile, 'boutons tactiles de défense : visibilité incorrecte');
+  if (!tactile) {   // regard à gauche, vers le panneau et le couloir
+    await page.mouse.move(3, vue.height / 2);
+    await attendre(() => SM.view.lacet() > SM.view.lacetMax - 0.02, null, 10000);
+  }
+  // Rideau gauche : A (bureau) ou bouton tactile ; consommation et barres d'usage
+  const conso0 = await ev(() => SM.power.conso());
+  if (tactile) await page.tap('[data-defense="porte-gauche"]'); else await page.keyboard.press('a');
+  attendu(await attendre(() => SM.doors.fermeture('gauche') >= 0.95), 'le rideau gauche ne descend pas');
+  const k = await ev(() => [SM.power.conso(), SM.config.energie.conso.porte, document.querySelectorAll('#hud-usage i.on').length]);
+  attendu(Math.abs(k[0] - conso0 - k[1]) < 1e-9, 'consommation du rideau incorrecte');
+  attendu(k[2] === 2, 'barres d\'usage : ' + k[2] + ' au lieu de 2');
+  await capture('rideau');
+  // Pompiste à la porte fermée : il cogne et repart, pas d'attaque
+  await ev(() => SM.ai.forcer('gauche', 0.5));
+  await page.waitForTimeout(1200);
+  e = await ev(() => ({ pos: SM.ai.position(), phase: SM.state.phase, attaque: !!SM.state.attaque }));
+  attendu(e.pos === null && e.phase === 'nuit' && !e.attaque, 'rideau fermé : le Pompiste devrait repartir sans attaquer');
+  if (tactile) await page.tap('[data-defense="porte-gauche"]'); else await page.keyboard.press('a');
+  attendu(await attendre(() => SM.doors.fermeture('gauche') === 0), 'le rideau gauche ne remonte pas');
+
+  // Lumière gauche maintenue : le Pompiste n'apparaît qu'éclairé, alerte la 1re fois
+  await ev(() => SM.ai.forcer('gauche', 60));
+  await page.waitForTimeout(200);
+  attendu(!(await ev(() => SM.monster.estVisible())), 'Pompiste visible sans lumière');
+  if (tactile) await page.locator('[data-defense="lumiere-gauche"]').dispatchEvent('pointerdown');
+  else await page.keyboard.down('q');
+  await page.waitForTimeout(400);
+  e = await ev(() => ({ lum: SM.state.lumieres.gauche, lampe: SM.lights.sources.lampe.intensity, alerte: SM.ai.alerteJouee(),
+    vu: SM.monster.estVisible() }));
+  attendu(e.lum && e.lampe > 0, 'la lumière gauche ne s\'allume pas');
+  attendu(e.vu && e.alerte, 'Pompiste invisible ou alerte absente lumière allumée');
+  await capture('pompiste');
+  if (tactile) await page.locator('[data-defense="lumiere-gauche"]').dispatchEvent('pointerup');
+  else await page.keyboard.up('q');
+  await page.waitForTimeout(150);
+  attendu(!(await ev(() => SM.state.lumieres.gauche)), 'la lumière reste allumée après relâchement');
+
+  // Bureau : clic sur le bouton PORTE du panneau 3D gauche
+  if (!tactile) {
+    const pos = await ev(() => {
+      const b = SM.doors.boutons.find(x => x.userData.cote === 'gauche' && x.userData.type === 'porte');
+      const v = b.getWorldPosition(new THREE.Vector3()).project(SM.scene.camera);
+      return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
+    });
+    await page.mouse.click(pos[0], pos[1]);
+    attendu(await ev(() => SM.state.portes.gauche), 'clic sur le panneau 3D sans effet');
+    await page.mouse.click(pos[0], pos[1]);
+  }
+
+  // Porte ouverte à la fin du délai : attaque, puis écran de fin
+  await ev(() => SM.ai.forcer('gauche', 0.2));
+  attendu(await attendre(() => !!SM.state.attaque), 'pas d\'attaque avec le rideau levé');
+  await page.waitForTimeout(350);
+  await capture('attaque');
+  attendu(await attendre(() => SM.state.phase === 'defaite'), 'pas d\'écran de défaite après l\'attaque');
+  attendu((await page.textContent('#fin-titre')).includes('rideau'), 'message de défaite (porte) incorrect');
+
+  // Panne : énergie à 0 → noir, rideaux ouverts, tension, attaque
+  await relancer();
+  if (tactile) await page.tap('[data-defense="porte-droite"]'); else await page.keyboard.press('e');
+  await ev(() => { SM.state.energie = 0.02; });
+  attendu(await attendre(() => SM.power.enPanne), 'pas de panne à 0 %');
+  e = await ev(() => ({ portes: SM.state.portes.gauche || SM.state.portes.droite, neon: SM.lights.sources.neon.intensity,
+    tension: SM.power.tensionRestante() }));
+  attendu(!e.portes && e.neon === 0, 'panne : rideaux ou néon toujours actifs');
+  attendu(e.tension > 8 && e.tension <= 20, 'tension de panne hors de 10 à 20 s : ' + e.tension);
+  await page.waitForTimeout(600);
+  await capture('panne');
+  await ev(() => SM.power.abreger(0.3));
+  attendu(await attendre(() => SM.state.phase === 'defaite'), 'pas d\'attaque à la fin de la panne');
+  attendu((await page.textContent('#fin-titre')).includes('courant'), 'message de défaite (panne) incorrect');
+
+  // 6 h pendant la panne : victoire
+  await relancer();
+  attendu(await ev(() => !SM.power.enPanne && SM.lights.sources.neon.intensity > 0), 'éclairage non rétabli à la nuit suivante');
+  await ev(() => { SM.state.energie = 0.02; });
+  await attendre(() => SM.power.enPanne);
+  await ev(() => { SM.state.temps = SM.config.nuit.dureeSecondes - 0.3; });
+  attendu(await attendre(() => SM.state.phase === 'victoire'), '6 h pendant la panne : pas de victoire');
+
+  // 8. Rechargement : sauvegarde et options conservées, pas de second avertissement
   await page.reload();
   await page.waitForSelector('#btn-continuer', { state: 'visible' });
   attendu(!(await page.isDisabled('#btn-continuer')), '« Continuer » reste grisé malgré la sauvegarde');

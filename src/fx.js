@@ -2,6 +2,7 @@
 /* Grain et vignettage : calque CSS au-dessus du canvas (aucune passe de rendu supplémentaire). */
 (function () {
   var F = SM.config.fx;
+  var calme = false;
 
   function grain() {
     var c = document.createElement('canvas'), n = 128;
@@ -23,7 +24,13 @@
       r.setProperty('--vignette', F.vignette);
     },
 
+    /** Éclair rouge de l'attaque (supprimé si « réduire les flashs »). */
+    flash: function () {
+      if (!calme) document.getElementById('fx').classList.add('flash');
+    },
+
     appliquerOptions: function (o) {
+      calme = !!o.reduireFlashs;
       document.documentElement.style.setProperty('--grain-opacite', o.qualite === 'haute' ? F.grain : F.grainBas);
     },
 
@@ -31,6 +38,7 @@
       // Vignettage plus marqué pendant la nuit.
       var nuit = SM.state.phase !== 'titre';
       if (document.body.classList.contains('en-nuit') !== nuit) document.body.classList.toggle('en-nuit', nuit);
+      if (!SM.state.attaque) document.getElementById('fx').classList.remove('flash');
     }
   };
 })();

@@ -3,7 +3,7 @@
 var SM = {};
 
 SM.config = {
-  version: '0.3.0',
+  version: '0.4.0',
   sauvegarde: { cle: 'station-minuit.v1' },
   nuit: {
     dureeSecondes: 360,   // durée réelle d'une nuit (minuit → 6 h)
@@ -13,7 +13,30 @@ SM.config = {
   },
   energie: {
     depart: 100,          // pourcentage
-    conso: { base: 0.12, porte: 0.25, camera: 0.15, lampe: 0.2 } // % par seconde
+    // Consommation en % par seconde (une nuit dure nuit.dureeSecondes).
+    conso: { base: 0.1, porte: 0.32, lumiere: 0.22, camera: 0.15 },
+    barres: 5,            // barres d'usage affichées (1 = consommation de base)
+    // À 0 % : noir, portes ouvertes, tension aléatoire, puis l'attaque (sauf si 6 h arrive).
+    panne: { tensionMin: 10, tensionMax: 20 }
+  },
+  defense: {
+    touches: { porteGauche: 'a', porteDroite: 'e', lumiereGauche: 'q', lumiereDroite: 'd' },
+    rideau: { vitesse: 1.3, bloqueA: 0.95 },   // fraction/s ; fermé au-delà de bloqueA
+    // Lampe de porte : réutilise la lumière de l'enseigne la nuit (budget de 4 lumières).
+    lampe: { couleur: 0xfff0c8, intensite: 14, distance: 6.5,
+      gauche: [6.9, 2.15, -9.5], droite: [-6.9, 2.15, -6.7] },
+    // Panneaux de commande : position, rotation y (face au joueur), hors des lignes de vue des portes.
+    panneaux: { gauche: [2.45, 1.2, -9.25, -1.94], droite: [-2.3, 1.2, -10.35, 1.59] }
+  },
+  // Le Pompiste : vient à une porte, y reste, attaque si elle est ouverte à la fin du délai.
+  ai: {
+    premiereVisite: [16, 28],   // secondes
+    intervalle: [9, 20],        // entre deux visites
+    presence: [7, 11],          // temps à la porte
+    facteurNuit: 0.85,          // × intervalle et présence à chaque nuit suivante
+    presenceMin: 3.5,
+    attaque: 1.6,               // durée du sursaut avant l'écran de fin
+    positions: { gauche: [8.4, -9.5, -1.5708], droite: [-8.7, -6.7, 1.5708] } // x, z, rotation y
   },
   rendu: {
     fond: 0x06080b,
@@ -59,6 +82,7 @@ SM.config = {
       avertissementVu: false
     }
   },
-  audio: { pluie: 0.22, bourdon: 0.07, gresillement: 0.012, clic: 0.06 },
+  audio: { pluie: 0.22, bourdon: 0.07, gresillement: 0.012, clic: 0.06, rideau: 0.22, alerte: 0.3,
+    cri: 0.55, coup: 0.6, pas: 0.25, coeur: 0.4 },
   debug: false
 };
