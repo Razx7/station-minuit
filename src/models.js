@@ -143,6 +143,8 @@
   }
 
   /** Partie de modèle Blender → BufferGeometry (groupes = index des matériaux). */
+  var lineaire = null;     // table sRGB → linéaire des couleurs par sommet
+
   function maillage(d) {
     var g = new THREE.BufferGeometry();
     function positions(b64) {
@@ -154,6 +156,15 @@
     if (d.f) g.morphAttributes.position = d.f.map(positions);   // formes Blender (shape keys)
     g.setAttribute('normal', new THREE.BufferAttribute(binaire(d.n, Int8Array), 3, true));
     g.setIndex(new THREE.BufferAttribute(binaire(d.i, Uint16Array), 1));
+    if (d.c) {                                                  // couleurs par sommet : octets sRGB → linéaire
+      if (!lineaire) {
+        lineaire = new Float32Array(256);
+        for (var k = 0; k < 256; k++) { var x = k / 255; lineaire[k] = x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }
+      }
+      var o = binaire(d.c, Uint8Array), c = new Float32Array(o.length);
+      for (var m = 0; m < o.length; m++) c[m] = lineaire[o[m]];
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    }
     if (d.si) {                                                 // squelette : 4 os et 4 poids par sommet
       var w = binaire(d.sw, Uint8Array), f = new Float32Array(w.length);
       for (var j = 0; j < w.length; j++) f[j] = w[j] / 255;

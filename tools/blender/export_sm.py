@@ -3,6 +3,7 @@
 Chaque partie devient { pivot, s, p, n, i, groupes } :
   p : positions Int16 quantifiées (× s), relatives au pivot, repère Three (Y en haut)
   n : normales Int8 normalisées ; i : indices Uint16 ; groupes : [début, nombre, matériau]
+  c : (facultatif) couleurs par sommet, Uint8 RVB en sRGB (attribut Blender « couleur »)
   f : (facultatif) formes Blender (shape keys) → morph targets Three, mêmes sommets, même s
   os, si, sw : (facultatif) squelette [nom, parent, x, y, z de la tête de l'os] et, par sommet,
       4 index d'os (Uint8) et 4 poids (Uint8 / 255) → THREE.SkinnedMesh
@@ -13,6 +14,12 @@ import base64, struct, bpy
 
 def _b64(fmt, valeurs):
     return base64.b64encode(struct.pack('<%d%s' % (len(valeurs), fmt), *valeurs)).decode('ascii')
+
+
+def _octet_srgb(c):        # composante linéaire (Blender) → octet sRGB (précision dans les sombres)
+    c = max(0.0, min(1.0, c))
+    c = c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+    return int(round(c * 255))
 
 
 def vers_three(v):          # Blender (Z en haut, face −Y) → Three (Y en haut, face +Z)
@@ -26,17 +33,23 @@ def partie(obj, materiaux, pivot, armature=None):
     me.transform(obj.matrix_world)
     me.calc_loop_triangles()
     noms = [s.material.name if s.material else '' for s in obj.material_slots]
-    cles, sommets, tris = {}, [], []
+    att = me.color_attributes.get('couleur')
+    cles, sommets, tris, couleurs = {}, [], [], []
     for t in me.loop_triangles:
         mat = materiaux.index(noms[t.material_index]) if noms else 0
         tri = []
         for li in t.loops:
             l = me.loops[li]
             n = me.corner_normals[li].vector
-            k = (l.vertex_index, round(n.x, 2), round(n.y, 2), round(n.z, 2), mat)
+            rvb = ()
+            if att:
+                c = att.data[li if att.domain == 'CORNER' else l.vertex_index].color
+                rvb = tuple(_octet_srgb(x) for x in c[:3])
+            k = (l.vertex_index, round(n.x, 2), round(n.y, 2), round(n.z, 2), mat) + rvb
             if k not in cles:
                 cles[k] = len(sommets)
                 sommets.append((vers_three(me.vertices[l.vertex_index].co - pivot), vers_three(n), l.vertex_index))
+                couleurs.extend(rvb)
             tri.append(cles[k])
         tris.append((mat, tri))
     obj.evaluated_get(dg).to_mesh_clear()
@@ -60,6 +73,8 @@ def partie(obj, materiaux, pivot, armature=None):
     nor = [max(-127, min(127, int(round(c * 127)))) for _, n, _ in sommets for c in n]
     d = {'pivot': [round(c, 4) for c in vers_three(pivot)], 's': s, 'p': _b64('h', pos),
          'n': _b64('b', nor), 'i': _b64('H', index), 'groupes': groupes}
+    if couleurs:
+        d['c'] = _b64('B', couleurs)
     if formes:
         d['f'] = [_b64('h', [int(round(c / s)) for p in f for c in p]) for f in formes]
     if armature:

@@ -155,14 +155,20 @@ Objectif : 60 images/s sur un téléphone moyen.
 ## Modèles Blender
 
 Le Pompiste est modélisé dans Blender, entièrement par script : `tools/blender/pompiste.py`
-(squelette + modificateur Peau, subdivision, allègement, matériaux par zone, griffes noires ;
-tête séparée pour pivoter au cou, orbites creuses qui coulent). Sa bouche est un sourire
-fendu hérissé de 27 dents en aiguille, posé sur le visage par lancer de rayons ; une forme
-Blender (*shape key* « sourire ») l'élargit et allonge les dents. En jeu, c'est une *morph
-target* : le sourire s'élargit lentement tant qu'il attend à une porte, et s'ouvre en grand
-au sursaut (réglages : `monstre.sourire` dans config.js).
+(outils communs dans `geo_sm.py`). C'est un groom décharné : corps en squelette + modificateur
+Peau, subdivision et allègement ; avant-bras à nu (chair sèche, tendons), mains osseuses à
+4 doigts noueux et griffes recourbées ; veste à col droit, boutons, badge, ceinture rouge,
+basque, manches et bas de pantalon déchirés en dents de scie, trou sur la cage thoracique
+(côtes en relief), bottes hautes. Tête séparée pour pivoter au cou : masque fendillé,
+orbites creuses qui coulent, casquette ronde de groom. La bouche (lèvres retroussées,
+gencives, commissures déchirées, 42 dents longues et inégales dont quelques-unes cassées) est posée sur
+le visage par lancer de rayons ; une forme Blender (*shape key* « sourire ») l'élargit
+jusqu'aux joues. En jeu, c'est une *morph target* : le sourire s'élargit lentement tant
+qu'il attend à une porte, et s'ouvre en grand au sursaut (réglages : `monstre.sourire`
+dans config.js). Saleté et sang séché sont des **couleurs par sommet** (attribut Blender
+« couleur ») : aucune texture image.
 
-Le script crée aussi une **armature Blender** (42 os : colonne, cou, bras, mains, 3 doigts
+Le script crée aussi une **armature Blender** (48 os : colonne, cou, bras, mains, 4 doigts
 par main, jambes) et pondère chaque sommet selon sa distance aux os ; le `.blend` peut donc
 être posé dans Blender. En jeu, c'est un `THREE.SkinnedMesh` animé par code :
 - respiration du dos voûté, balancement, genoux qui ploient ;
@@ -174,9 +180,9 @@ par main, jambes) et pondère chaque sommet selon sa distance aux os ; le `.blen
 - au sursaut : redressé, bras en avant, gueule qui claque en continu.
 
 Les secousses (tics, tremblement) sont atténuées par « réduire les flashs et les secousses ». `tools/blender/export_sm.py` écrit le maillage dans
-`src/modeles/pompiste.js` : positions et normales quantifiées en base64, décodées par
+`src/modeles/pompiste.js` : positions, normales et couleurs quantifiées en base64, décodées par
 `SM.models.maillage()`. Pas de chargeur glTF ni de fichier binaire à télécharger : le jeu
-reste une page qui marche en `file://`. Environ 3 650 triangles, 7 matériaux.
+reste une page qui marche en `file://`. Environ 8 200 triangles, 8 matériaux.
 
 ```bash
 pip install bpy                      # Blender en module Python (pas besoin de l'interface)

@@ -54,10 +54,10 @@
       rot('bras_' + c, Math.sin(ta * 0.8 + n) * 0.05 - tendu * 1.3, 0, s * 0.05 * tendu);
       rot('avantbras_' + c, -tendu * 0.35, 0, 0);
       rot('main_' + c, -tendu * 0.25 + Math.sin(ta * 1.3 + n) * 0.08, 0, 0);
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 4; i++) {                                 // 4 doigts osseux
         var pianote = Math.sin(ta * (5 + i) + i * 1.9 + n * 3) * 0.18 * amp;
         var signe = c === 'd' ? Math.max(0, Math.sin(ta * 3.2 - i * 0.6)) * k * 0.9 : 0;   // « viens… »
-        rot('doigt' + i + '1_' + c, -0.1 + pianote - signe, 0, s * (i - 1) * (0.1 + tendu * 0.15));
+        rot('doigt' + i + '1_' + c, -0.1 + pianote - signe, 0, s * (i - 1.5) * (0.07 + tendu * 0.1));
         rot('doigt' + i + '2_' + c, -0.15 + pianote * 0.7 - signe, 0, 0);
         rot('doigt' + i + '3_' + c, -0.2 - signe * 0.8, 0, 0);
       }
@@ -71,12 +71,19 @@
   SM.monster = {
     init: function () {
       if (!SM.scene.pret) return;
-      var L = THREE.MeshLambertMaterial, M = SM.modeles.pompiste, mats = {
-        tenue: new L({ color: 0x1e2a33 }), rouge: new L({ color: 0x6a1510 }), sombre: new L({ color: 0x0c0d0e }),
-        peau: matPeau = new L({ color: 0xcfc6b2, emissive: 0x000000 }),
+      // Teintes, saleté et sang séché : couleurs par sommet peintes dans Blender (matériaux blancs).
+      var M = SM.modeles.pompiste, D = THREE.DoubleSide;
+      function L(o) { o = o || {}; o.color = 0xffffff; o.vertexColors = true; return new THREE.MeshLambertMaterial(o); }
+      function P(o, brillance) {                                   // masque, chair, dents : reflet humide
+        o.color = 0xffffff; o.vertexColors = true; o.specular = 0x2a2622; o.shininess = brillance;
+        return new THREE.MeshPhongMaterial(o);
+      }
+      var mats = {
+        tenue: L({ side: D }), rouge: L({ side: D }), sombre: L({ side: D }),
+        chair: P({}, 18), gencive: P({ side: D }, 40),
+        peau: matPeau = P({ emissive: 0x000000 }, 14),
         yeux: matYeux = new THREE.MeshBasicMaterial({ color: 0x050505 }),
-        dents: matDents = new L({ color: 0xb09a62, emissive: 0x000000 }),
-        gencive: new THREE.MeshBasicMaterial({ color: 0x0d0101 })
+        dents: matDents = P({ emissive: 0x000000, side: D }, 50)
       };
       var liste = M.materiaux.map(function (n) { return mats[n]; }), d = M.parties;
       groupe = new THREE.Group();
@@ -119,7 +126,7 @@
     surgir: function () {
       if (!groupe) return;
       sursaut = true; t = 0;
-      matPeau.emissive.setHex(0x55504a); matYeux.color.setHex(0xffffff); matDents.emissive.setHex(0x5a5040);
+      matPeau.emissive.setHex(0x55504a); matDents.emissive.setHex(0x5a5040);   // orbites : restent des trous noirs
       groupe.visible = true;
     },
 

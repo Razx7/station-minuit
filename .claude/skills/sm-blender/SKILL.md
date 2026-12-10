@@ -18,8 +18,8 @@ description: Modéliser, retoucher, animer ou rendre un modèle de Station Minui
 - Terminal (sans interface) : `pip install bpy` (une fois) puis
   `python3 tools/blender/pompiste.py`.
 - Dans Blender via le MCP : `import runpy; runpy.run_path(r"<dépôt>/tools/blender/pompiste.py")`.
-  ⚠ Le script commence par `read_factory_settings` : **il vide la scène ouverte**.
-  Enregistrer avant tout travail non sauvegardé.
+  ⚠ Le script **vide la scène ouverte** (purge à la main dans Blender : `read_factory_settings`
+  désactiverait l'add-on MCP). Enregistrer avant tout travail non sauvegardé.
 
 ## Repère et échelle
 - Mètres. Blender : Z en haut, le personnage regarde **−Y**. Export → Three : (x, z, −y),
@@ -33,20 +33,25 @@ description: Modéliser, retoucher, animer ou rendre un modèle de Station Minui
 - `partie(obj, MATERIAUX, pivot, armature=None)` → maillage évalué (modificateurs
   appliqués), positions Int16 quantifiées + normales Int8 + indices Uint16, en base64.
 - Groupes par matériau : la liste `MATERIAUX` (noms) doit correspondre aux matériaux créés
-  côté JS (`monster.js` : tenue, peau, rouge, sombre, yeux, dents, gencive).
+  côté JS (`monster.js` : tenue, peau, rouge, sombre, yeux, dents, gencive, chair).
+- Couleurs par sommet : attribut de couleur « couleur » (coin ou sommet) → `c` (Uint8 RVB
+  sRGB) ; les matériaux du jeu sont alors blancs avec `vertexColors: true`. Toute partie
+  d'un maillage dont un matériau utilise les couleurs doit être peinte (sinon noir).
+- Outils communs (`geo_sm.py`) : `anneau` (manchon déchiré), `tube`, `trait` (bande posée
+  sur une surface), `peindre`, `marquer` (matériau + rôle de face).
 - Formes (shape keys) → morph targets : **mettre `forme.value = 0`** (Blender 5 crée les
   clés à 1). Base exportée = forme de référence. Aucun modificateur sur un objet à formes.
 - Armature : os exportés `[nom, parent, x, y, z]` (tête d'os, repos sans rotation),
   4 poids par sommet. Les **noms d'os** sont utilisés par `monster.js` : ne pas les
   renommer sans adapter `poser()` (racine, reins, dos, torse, cou, nuque, clavicule_/bras_/
-  avantbras_/main_/doigt{0-2}{1-3}_ + g|d, hanche_/cuisse_/tibia_/pied_/orteils_ + g|d).
+  avantbras_/main_/doigt{0-3}{1-3}_ + g|d, hanche_/cuisse_/tibia_/pied_/orteils_ + g|d).
 - Moins de 65 536 sommets par partie (indices 16 bits).
 - Décodage en jeu : `SM.models.maillage(d)` (BufferGeometry, morphs, skin).
 - Nouveau modèle : ajouter `<script src="src/modeles/<nom>.js?v=N">` dans `index.html`
   **avant** `models.js`, puis l'utiliser dans le module concerné.
 
 ## Budgets (mobile, 60 i/s)
-- Personnage ≤ ~4 000 triangles (décimer : modificateur DECIMATE). Objet de décor ≤ ~800.
+- Personnage ≤ ~9 000 triangles (Pompiste : ~8 200) (décimer : modificateur DECIMATE). Objet de décor ≤ ~800.
   Objet répété (pompes ×4, arbres…) : une géométrie + `InstancedMesh`.
 - Peu de matériaux (chaque groupe = un appel de dessin). Couleurs unies Lambert ;
   pas de textures images (canvas côté JS si besoin).
