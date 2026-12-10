@@ -2,7 +2,8 @@
 /* Boucle principale et démarrage : ordre d'initialisation et de mise à jour des modules. */
 (function () {
   var N = SM.config.nuit;
-  var ordre = ['ui', 'scene', 'models', 'lights', 'doors', 'cameras', 'power', 'ai', 'audio'];
+  var ordre = ['options', 'scene', 'models', 'lights', 'weather', 'doors', 'cameras', 'power', 'ai',
+    'audio', 'ui', 'menu'];
   var dernier = 0, actif = false;
 
   function avancerNuit(dt) {
@@ -27,6 +28,7 @@
   SM.loop = {
     demarrer: function () {
       ordre.forEach(function (nom) { SM[nom].init(); });
+      SM.options.appliquer();
       actif = true;
       dernier = performance.now();
       window.requestAnimationFrame(image);
@@ -34,16 +36,20 @@
 
     arreter: function () { actif = false; },
 
+    /** Lance la nuit n et l'enregistre comme partie en cours. */
     lancerNuit: function (n) {
-      SM.state.nouvelleNuit(n || 1);
-      SM.ui.afficherNuit();
+      var d = SM.save.lire();
+      d.nuitMax = Math.max(d.nuitMax, n);
+      SM.save.ecrire(d);
+      SM.state.nouvelleNuit(n);
+      SM.ui.afficherSeul(null);
     },
 
     finNuit: function (victoire) {
       var s = SM.state;
       s.phase = victoire ? 'victoire' : 'defaite';
       if (victoire) SM.save.debloquer(s.nuit + 1);
-      SM.ui.afficherFin(victoire);
+      SM.menu.afficherFin(victoire, s.nuit);
     }
   };
 

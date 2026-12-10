@@ -3,46 +3,148 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#06080b">
   <title>Station Minuit</title>
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <canvas id="rendu" aria-hidden="true"></canvas>
 
-  <section id="ecran-titre" class="ecran">
-    <h1 class="titre">Station <span>Minuit</span></h1>
-    <p class="sous-titre">Une nuit. Une caisse. Des caméras. Et quelque chose dehors.</p>
-    <button id="btn-jouer" type="button">Commencer la nuit</button>
-    <p id="info-nuit" class="info"></p>
+  <!-- Menu principal -->
+  <section id="menu-principal" class="ecran" aria-label="Menu principal">
+    <h1 id="neon" class="neon" aria-label="Station Minuit"></h1>
+    <nav class="liste" aria-label="Menu principal">
+      <button type="button" data-action="nouvelle">Nouvelle nuit</button>
+      <button type="button" data-action="continuer" id="btn-continuer">Continuer <span class="detail" id="continuer-detail"></span></button>
+      <button type="button" data-ouvrir="panneau-aide">Comment jouer</button>
+      <button type="button" data-ouvrir="panneau-options">Options</button>
+      <button type="button" data-ouvrir="panneau-credits">Crédits</button>
+    </nav>
+    <p class="pied"><span id="message"></span><span id="version"></span></p>
+  </section>
+
+  <!-- Comment jouer -->
+  <section id="panneau-aide" class="ecran panneau cache" aria-labelledby="titre-aide">
+    <div class="contenu">
+      <h2 id="titre-aide">Comment jouer</h2>
+      <p>Vous tenez seul la station de minuit à 6 h. Depuis le bureau derrière la caisse,
+        surveillez la station sur les caméras et fermez les portes quand quelque chose approche.</p>
+      <p>Caméras, portes et lumières consomment de l'énergie. Si elle tombe à zéro, la station
+        s'éteint… et vous n'êtes plus seul. Tenez jusqu'à l'aube pour débloquer la nuit suivante.</p>
+      <h3>Commandes</h3>
+      <dl class="commandes">
+        <dt>Regarder</dt><dd>souris ou glisser du doigt</dd>
+        <dt>Menus</dt><dd>souris, toucher, ou flèches haut/bas puis Entrée</dd>
+        <dt>Pause</dt><dd>Échap, ou le bouton ❚❚ en haut à droite</dd>
+        <dt>Retour</dt><dd>Échap dans un sous-menu</dd>
+      </dl>
+      <button type="button" class="retour" data-retour>Retour</button>
+    </div>
+  </section>
+
+  <!-- Options -->
+  <section id="panneau-options" class="ecran panneau cache" aria-labelledby="titre-options">
+    <div class="contenu">
+      <h2 id="titre-options">Options</h2>
+      <form id="form-options" class="reglages" onsubmit="return false">
+        <label class="reglage"><span>Volume général</span>
+          <input type="range" name="volume" min="0" max="100" step="5"><output></output></label>
+        <label class="reglage"><span>Musique</span>
+          <input type="range" name="musique" min="0" max="100" step="5"><output></output></label>
+        <label class="reglage"><span>Effets</span>
+          <input type="range" name="effets" min="0" max="100" step="5"><output></output></label>
+        <label class="reglage"><span>Sensibilité du regard</span>
+          <input type="range" name="sensibilite" min="0.2" max="2" step="0.1"><output></output></label>
+        <fieldset class="reglage">
+          <legend>Qualité</legend>
+          <label><input type="radio" name="qualite" value="basse"> Basse</label>
+          <label><input type="radio" name="qualite" value="haute"> Haute</label>
+        </fieldset>
+        <label class="reglage case"><input type="checkbox" name="reduireFlashs">
+          <span>Réduire les flashs et les secousses</span></label>
+      </form>
+      <p class="note">Les réglages sont enregistrés sur cet appareil.</p>
+      <button type="button" class="retour" data-retour>Retour</button>
+    </div>
+  </section>
+
+  <!-- Crédits -->
+  <section id="panneau-credits" class="ecran panneau cache" aria-labelledby="titre-credits">
+    <div class="contenu">
+      <h2 id="titre-credits">Crédits</h2>
+      <p>Station Minuit, un jeu original : conception, code, modèles et sons.</p>
+      <p>Décor modélisé en géométries, textures dessinées par le code, sons synthétisés en
+        direct : aucun fichier image ni audio.</p>
+      <p>Rendu 3D : Three.js r160, licence MIT.</p>
+      <p>Code du jeu sous licence MIT.</p>
+      <button type="button" class="retour" data-retour>Retour</button>
+    </div>
+  </section>
+
+  <!-- Avertissement avant la première partie -->
+  <section id="ecran-avertissement" class="ecran panneau cache" role="alertdialog" aria-labelledby="titre-avert" aria-describedby="texte-avert">
+    <div class="contenu">
+      <h2 id="titre-avert">Avant d'entrer</h2>
+      <p id="texte-avert">Station Minuit contient des apparitions soudaines, des sons forts et des
+        lumières qui clignotent. Jouez avec un volume raisonnable.</p>
+      <p>Vous pouvez réduire les flashs et les secousses dans les options.</p>
+      <nav class="liste" aria-label="Choix">
+        <button type="button" data-action="commencer">J'ai compris, commencer</button>
+        <button type="button" data-ouvrir="panneau-options">Ouvrir les options</button>
+        <button type="button" data-retour>Retour</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="menu-pause" class="ecran panneau cache" aria-labelledby="titre-pause">
+    <div class="contenu">
+      <h2 id="titre-pause">Pause</h2>
+      <nav class="liste" aria-label="Menu pause">
+        <button type="button" data-action="reprendre">Reprendre</button>
+        <button type="button" data-ouvrir="panneau-options">Options</button>
+        <button type="button" data-ouvrir="panneau-aide">Comment jouer</button>
+        <button type="button" data-action="quitter">Quitter la nuit</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Fin de nuit -->
+  <section id="ecran-fin" class="ecran panneau cache" aria-labelledby="fin-titre">
+    <div class="contenu">
+      <h2 id="fin-titre"></h2>
+      <nav class="liste" aria-label="Suite">
+        <button type="button" data-action="suite" id="btn-suite"></button>
+        <button type="button" data-action="quitter">Menu principal</button>
+      </nav>
+    </div>
   </section>
 
   <div id="hud" class="cache">
     <span id="hud-heure">0 h 00</span>
     <span id="hud-nuit">Nuit 1</span>
     <span id="hud-energie">Énergie 100 %</span>
+    <button type="button" id="btn-pause" data-action="pause" aria-label="Pause">❚❚</button>
   </div>
-
-  <section id="ecran-fin" class="ecran cache">
-    <h2 id="fin-titre"></h2>
-    <button id="btn-retour" type="button">Retour</button>
-  </section>
 
   <noscript>Station Minuit nécessite JavaScript.</noscript>
 
-  <script src="vendor/three.min.js?v=1"></script>
-  <script src="src/config.js?v=1"></script>
-  <script src="src/state.js?v=1"></script>
-  <script src="src/save.js?v=1"></script>
-  <script src="src/scene.js?v=1"></script>
-  <script src="src/models.js?v=1"></script>
-  <script src="src/lights.js?v=1"></script>
-  <script src="src/doors.js?v=1"></script>
-  <script src="src/cameras.js?v=1"></script>
-  <script src="src/power.js?v=1"></script>
-  <script src="src/ai.js?v=1"></script>
-  <script src="src/audio.js?v=1"></script>
-  <script src="src/ui.js?v=1"></script>
-  <script src="src/loop.js?v=1"></script>
+  <script src="vendor/three.min.js?v=2"></script>
+  <script src="src/config.js?v=2"></script>
+  <script src="src/state.js?v=2"></script>
+  <script src="src/save.js?v=2"></script>
+  <script src="src/options.js?v=2"></script>
+  <script src="src/scene.js?v=2"></script>
+  <script src="src/models.js?v=2"></script>
+  <script src="src/lights.js?v=2"></script>
+  <script src="src/weather.js?v=2"></script>
+  <script src="src/doors.js?v=2"></script>
+  <script src="src/cameras.js?v=2"></script>
+  <script src="src/power.js?v=2"></script>
+  <script src="src/ai.js?v=2"></script>
+  <script src="src/audio.js?v=2"></script>
+  <script src="src/ui.js?v=2"></script>
+  <script src="src/menu.js?v=2"></script>
+  <script src="src/loop.js?v=2"></script>
 </body>
 </html>

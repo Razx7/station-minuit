@@ -26,6 +26,12 @@
   SM.save = {
     lire: lire,
     ecrire: ecrire,
+    /** Vrai si une partie a déjà été commencée sur ce navigateur. */
+    existe: function () {
+      try { return window.localStorage.getItem(cle) !== null; } catch (e) { return false; }
+    },
+    /** Nouvelle partie : repart de la nuit 1. */
+    nouvelle: function () { return ecrire({ nuitMax: 1, version: SM.config.version }); },
     /** Débloque la nuit suivante après une victoire. */
     debloquer: function (n) {
       var d = lire();

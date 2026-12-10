@@ -1,31 +1,97 @@
-/* Station Minuit — styles de l'interface (le rendu 3D est dans le canvas #rendu). */
+/* Station Minuit — interface par-dessus le canvas 3D #rendu.
+   Palette : nuit #06080b, néon #ff3b2f, sodium #f0a84a (focus), os #d9d4c7, pluie #8fa3b5. */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #000; color: #d8d2c4; overflow: hidden;
-  font-family: "Courier New", ui-monospace, monospace; -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation; user-select: none; }
+html, body { margin: 0; height: 100%; background: #06080b; color: #d9d4c7; overflow: hidden;
+  font-family: "Courier New", "Liberation Mono", ui-monospace, monospace; font-size: 16px;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; }
 #rendu { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-
-.ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 1.2rem; padding: 1.5rem; text-align: center;
-  background: radial-gradient(ellipse at center, #0b0907 0%, #000 70%); }
 .cache { display: none !important; }
 
-.titre { margin: 0; font-size: clamp(2.4rem, 9vw, 6rem); letter-spacing: .18em; font-weight: 700;
-  text-transform: uppercase; color: #e9e2d0; text-shadow: 0 0 18px rgba(255, 170, 60, .25); }
-.titre span { color: #c9361f; text-shadow: 0 0 14px rgba(201, 54, 31, .6);
-  animation: neon 5s infinite steps(1); }
-.sous-titre { margin: 0; max-width: 34rem; opacity: .7; font-size: clamp(.85rem, 2.6vw, 1rem); }
-.info { margin: 0; opacity: .5; font-size: .85rem; min-height: 1em; }
+/* Écrans : tous plein cadre, la scène reste visible derrière. */
+.ecran { position: fixed; inset: 0; display: flex; flex-direction: column;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+           max(1.25rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left)); }
 
-button { font: inherit; font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase;
-  padding: .9rem 1.8rem; min-height: 48px; color: #e9e2d0; background: transparent;
-  border: 1px solid #6b5a44; cursor: pointer; }
-button:hover, button:focus-visible { border-color: #c9361f; color: #fff; outline: none;
-  box-shadow: 0 0 12px rgba(201, 54, 31, .35); }
+#menu-principal { justify-content: space-between;
+  background: linear-gradient(90deg, rgba(4, 5, 7, .78) 0%, rgba(4, 5, 7, .35) 45%, rgba(4, 5, 7, 0) 70%),
+              linear-gradient(0deg, rgba(4, 5, 7, .7) 0%, rgba(4, 5, 7, 0) 40%); }
 
-#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
-  gap: 1rem; padding: max(.6rem, env(safe-area-inset-top)) 1rem .6rem; font-size: .95rem;
-  pointer-events: none; text-shadow: 0 0 4px #000; }
+/* Titre en tubes de néon : contour lumineux, remplissage presque vide. */
+.neon { margin: 2vh 0 0; font-family: "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+  font-stretch: condensed; font-weight: 700; font-size: clamp(3rem, 11vw, 8rem); line-height: .92;
+  letter-spacing: .05em; color: rgba(255, 59, 47, .16); -webkit-text-stroke: .022em #ff6b5e;
+  text-shadow: 0 0 .02em #ffb3a8, 0 0 .08em #ff3b2f, 0 0 .25em #ff2a1c, 0 0 .7em rgba(255, 30, 15, .55);
+  animation: bourdonne 7s infinite; }
+.neon .mot { display: block; white-space: nowrap; }
+.neon .l { display: inline-block; }
+.neon .l.eteinte { -webkit-text-stroke-color: #4b1914; color: rgba(30, 8, 6, .5); text-shadow: none; }
 
-@keyframes neon { 0%, 100% { opacity: 1; } 47% { opacity: .35; } 48% { opacity: 1; } 83% { opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .titre span { animation: none; } }
+/* Listes de choix : lignes de texte, repère sodium au focus. */
+.liste { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.liste button, .retour { display: flex; align-items: baseline; gap: .8rem; min-height: 48px;
+  padding: .6rem 1rem .6rem .9rem; font-size: 1.2rem; text-align: left;
+  border-left: 3px solid transparent; }
+/* Un seul repère : le survol déplace le focus (voir ui.js). */
+.liste button:focus, .retour:focus {
+  outline: none; color: #fff; border-left-color: #f0a84a;
+  background: linear-gradient(90deg, rgba(240, 168, 74, .16), rgba(240, 168, 74, 0) 80%); }
+.liste button:disabled { color: rgba(217, 212, 199, .32); cursor: not-allowed;
+  border-left-color: transparent; background: none; }
+.detail { font-size: .85rem; color: #8fa3b5; }
+
+.pied { display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: .8rem; color: #8fa3b5; }
+
+/* Panneaux secondaires : voile sombre qui monte depuis la gauche. */
+.panneau { overflow-y: auto; justify-content: center;
+  background: linear-gradient(90deg, rgba(4, 5, 7, .95) 0%, rgba(4, 5, 7, .9) min(36rem, 100%), rgba(4, 5, 7, .55) 100%); }
+.contenu { max-width: 34rem; width: 100%; margin: auto 0; }
+.panneau h2 { margin: 0 0 1.2rem; font-size: 1.9rem; font-weight: 700; color: #fff; }
+.panneau h3 { margin: 1.6rem 0 .6rem; font-size: 1.1rem; color: #f0a84a; }
+.panneau p { margin: 0 0 .9rem; line-height: 1.55; max-width: 62ch; }
+.note { font-size: .85rem; color: #8fa3b5; }
+.retour { margin-top: 1rem; }
+
+.commandes { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1.2rem; margin: 0; }
+.commandes dt { color: #fff; }
+.commandes dd { margin: 0; color: #b8b3a7; }
+
+/* Formulaire d'options */
+.reglages { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .6rem; }
+.reglage { display: grid; grid-template-columns: 11.5rem 1fr 3rem; align-items: center; gap: .8rem;
+  min-height: 48px; padding: 0 .5rem; border: 0; margin: 0; border-left: 3px solid transparent; }
+.reglage:focus-within { border-left-color: #f0a84a; background: rgba(240, 168, 74, .08); }
+.reglage output { text-align: right; color: #f0a84a; }
+input[type="range"] { width: 100%; height: 32px; accent-color: #f0a84a; cursor: pointer; }
+fieldset.reglage { grid-template-columns: 11.5rem auto auto; }
+fieldset.reglage legend { float: left; padding: 0; }
+fieldset.reglage label, .reglage.case { display: flex; align-items: center; gap: .5rem; cursor: pointer; min-height: 44px; }
+.reglage.case { grid-template-columns: none; }
+input[type="radio"], input[type="checkbox"] { width: 22px; height: 22px; accent-color: #f0a84a; margin: 0; }
+input:focus-visible { outline: 2px solid #f0a84a; outline-offset: 3px; }
+
+#menu-pause { background: rgba(4, 5, 7, .82); }
+
+#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 1.5rem;
+  padding: max(.5rem, env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right)) .5rem max(1rem, env(safe-area-inset-left));
+  font-size: .95rem; pointer-events: none; text-shadow: 0 0 4px #000; }
+#hud-energie { margin-right: auto; }
+#btn-pause { pointer-events: auto; min-width: 48px; min-height: 48px; font-size: 1rem; color: #d9d4c7;
+  border: 1px solid rgba(217, 212, 199, .3); }
+#btn-pause:focus { outline: none; border-color: #f0a84a; color: #fff; }
+
+@keyframes bourdonne { 0%, 100% { opacity: 1; } 50% { opacity: .93; } 51% { opacity: 1; } 76% { opacity: .96; } }
+
+/* Petits écrans */
+@media (max-width: 600px) {
+  .reglage, fieldset.reglage { grid-template-columns: 1fr 2.6rem; }
+  .reglage > span, fieldset.reglage legend { grid-column: 1 / -1; }
+  fieldset.reglage { grid-template-columns: auto auto; }
+  .liste button { font-size: 1.1rem; }
+  #hud { gap: .8rem; font-size: .85rem; }
+}
+@media (max-height: 480px) { .neon { font-size: clamp(2.2rem, 9vh, 4rem); } .liste button { min-height: 44px; padding-block: .35rem; } }
+
+/* Accessibilité : réduire les flashs (option) et les animations (système). */
+.sans-flash .neon { animation: none; }
+@media (prefers-reduced-motion: reduce) { .neon { animation: none; } }

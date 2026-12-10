@@ -1,53 +1,113 @@
 'use strict';
-/* Interface DOM : écran titre, HUD, écran de fin. */
+/* Interface DOM générique : pile d'écrans, navigation clavier, Échap, HUD. */
 (function () {
-  var el = {};
+  var ecrans = ['menu-principal', 'panneau-aide', 'panneau-options', 'panneau-credits',
+    'ecran-avertissement', 'menu-pause', 'ecran-fin'];
+  var actif = null;   // écran visible (null : jeu sans menu)
+  var pile = [];      // écrans précédents, pour « Retour »
+  var hud = {};
 
   function $(id) { return document.getElementById(id); }
-  function montrer(n, oui) { n.classList.toggle('cache', !oui); }
+
+  /** Éléments que les flèches haut/bas parcourent dans l'écran actif. */
+  function focusables() {
+    if (!actif) return [];
+    return Array.prototype.filter.call(
+      $(actif).querySelectorAll('button, input[type="range"], input[type="checkbox"], input[type="radio"]'),
+      function (e) { return !e.disabled && (e.type !== 'radio' || e.checked); });
+  }
+
+  function montrer(id) {
+    ecrans.forEach(function (e) { $(e).classList.toggle('cache', e !== id); });
+    actif = id;
+    hud.boite.classList.toggle('cache', SM.state.phase !== 'nuit' || id === 'ecran-fin');
+    var f = focusables()[0];
+    if (f) f.focus({ preventScroll: true });
+    else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  function naviguer(sens) {
+    var liste = focusables();
+    if (!liste.length) return;
+    var i = liste.indexOf(document.activeElement);
+    i = i < 0 ? 0 : (i + sens + liste.length) % liste.length;
+    liste[i].focus();
+    SM.audio.bip(520, 0.05);
+  }
+
+  function clavier(ev) {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      if (pile.length) SM.ui.retour();
+      else if (actif === 'menu-pause') SM.menu.reprendre();
+      else if (!actif && SM.state.phase === 'nuit') SM.menu.pause();
+    } else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && actif) {
+      ev.preventDefault();   // y compris sur les curseurs : gauche/droite les règlent
+      naviguer(ev.key === 'ArrowDown' ? 1 : -1);
+    }
+  }
 
   SM.ui = {
     init: function () {
-      ['ecran-titre', 'btn-jouer', 'info-nuit', 'hud', 'hud-heure', 'hud-nuit', 'hud-energie',
-        'ecran-fin', 'fin-titre', 'btn-retour'].forEach(function (id) { el[id] = $(id); });
-      el['btn-jouer'].addEventListener('click', function () {
-        SM.audio.activer();
-        SM.loop.lancerNuit(SM.save.lire().nuitMax);
+      ['boite:hud', 'heure:hud-heure', 'nuit:hud-nuit', 'energie:hud-energie'].forEach(function (c) {
+        var p = c.split(':'); hud[p[0]] = $(p[1]);
       });
-      el['btn-retour'].addEventListener('click', function () { SM.ui.afficherTitre(); });
-      this.afficherTitre();
+      document.addEventListener('keydown', clavier);
+      // Survol à la souris = focus : un seul élément mis en avant, clavier et souris confondus.
+      document.addEventListener('mouseover', function (ev) {
+        var b = ev.target.closest && ev.target.closest('.ecran button');
+        if (b && !b.disabled && document.activeElement !== b) b.focus({ preventScroll: true });
+      });
+      // Délégation : tout bouton [data-ouvrir] ou [data-retour] de n'importe quel écran.
+      document.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button');
+        if (!b || b.disabled) return;
+        if (b.hasAttribute('data-ouvrir')) SM.ui.ouvrir(b.getAttribute('data-ouvrir'));
+        else if (b.hasAttribute('data-retour')) SM.ui.retour();
+        else return;
+        SM.audio.bip(780, 0.07);
+      });
+      $('version').textContent = 'v' + SM.config.version;
     },
+
+    /** Ouvre un sous-écran ; « Retour » ou Échap revient au précédent. */
+    ouvrir: function (id) {
+      if (actif) pile.push(actif);
+      montrer(id);
+    },
+
+    retour: function () {
+      var precedent = pile.pop();
+      montrer(precedent || null);
+      // Rendre le focus au bouton qui avait ouvert le sous-écran.
+      var b = precedent && $(precedent).querySelector('[data-ouvrir]:focus, [data-ouvrir]');
+      if (b && pile.length === 0 && document.activeElement === document.body) b.focus();
+    },
+
+    /** Affiche un seul écran (ou aucun) et vide la pile. */
+    afficherSeul: function (id) {
+      pile = [];
+      montrer(id);
+    },
+
+    ecranActif: function () { return actif; },
 
     afficherTitre: function () {
       SM.state.phase = 'titre';
-      var n = SM.save.lire().nuitMax;
-      el['info-nuit'].textContent = n > 1 ? 'Reprise : nuit ' + n : '';
-      montrer(el['ecran-titre'], true);
-      montrer(el.hud, false);
-      montrer(el['ecran-fin'], false);
+      SM.state.pause = false;
+      SM.menu.actualiser();
+      this.afficherSeul('menu-principal');
     },
 
-    afficherNuit: function () {
-      montrer(el['ecran-titre'], false);
-      montrer(el['ecran-fin'], false);
-      montrer(el.hud, true);
-    },
-
-    afficherFin: function (victoire) {
-      el['fin-titre'].textContent = victoire ? '6 h 00 — Vous avez tenu.' : 'La nuit a gagné.';
-      montrer(el.hud, false);
-      montrer(el['ecran-fin'], true);
-    },
-
-    message: function (txt) { if (el['info-nuit']) el['info-nuit'].textContent = txt; },
+    message: function (txt) { var m = $('message'); if (m) m.textContent = txt; },
 
     update: function () {
       var s = SM.state;
       if (s.phase !== 'nuit') return;
       var h = Math.floor(s.heure), m = Math.floor((s.heure - h) * 60);
-      el['hud-heure'].textContent = h + ' h ' + (m < 10 ? '0' : '') + m;
-      el['hud-nuit'].textContent = 'Nuit ' + s.nuit;
-      el['hud-energie'].textContent = 'Énergie ' + Math.ceil(s.energie) + ' %';
+      hud.heure.textContent = h + ' h ' + (m < 10 ? '0' : '') + m;
+      hud.nuit.textContent = 'Nuit ' + s.nuit;
+      hud.energie.textContent = 'Énergie ' + Math.ceil(s.energie) + ' %';
     }
   };
 })();
