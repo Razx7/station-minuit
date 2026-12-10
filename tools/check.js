@@ -236,14 +236,51 @@ async function verifier(navigateur, profil) {
   attendu(await attendre(() => SM.state.phase === 'defaite'), 'pas d\'écran de défaite après l\'attaque');
   attendu((await page.textContent('#fin-titre')).includes('rideau'), 'message de défaite (porte) incorrect');
 
-  // Panne : énergie à 0 → noir, rideaux ouverts, tension, attaque
+  // 8. Tablette : Espace ou bouton, plan cliquable, une seule caméra rendue, parasites
   await relancer();
+  attendu(await visible('#btn-tablette'), 'bouton Caméras absent en jeu');
+  const conso1 = await ev(() => SM.power.conso());
+  if (tactile) await page.tap('#btn-tablette'); else await page.keyboard.press(' ');
+  attendu(await ev(() => SM.cameras.ouverte && SM.state.cameraActive === 0), 'la tablette ne s\'ouvre pas');
+  attendu(await visible('#tablette'), 'cadre de la tablette non affiché');
+  attendu(Math.abs(await ev(() => SM.power.conso()) - conso1 - (await ev(() => SM.config.energie.conso.camera))) < 1e-9, 'consommation de la caméra incorrecte');
+  const rendus = await ev(() => new Promise(fin => {      // espion : que rend-on pendant 3 images ?
+    const r = SM.scene.renderer, orig = r.render, vus = [];
+    r.render = function (sc, cam) { vus.push(cam === SM.scene.camera ? 'joueur' : cam === SM.cameras.camera ? 'cam' : 'autre'); return orig.apply(this, arguments); };
+    let n = 0; (function f() { if (++n < 4) requestAnimationFrame(f); else { r.render = orig; fin(vus); } })();
+  }));
+  attendu(rendus.length > 0 && !rendus.includes('joueur'), 'tablette ouverte : la vue du joueur est encore rendue');
+  attendu(rendus.filter(v => v === 'cam').length * 2 === rendus.length, 'rendu tablette : une caméra + le quad attendus, vu ' + rendus.join(','));
+  await ev(() => SM.ai.deplacer('parking', 60));
+  for (const [i, nom] of [[1, 'parking'], [0, 'pompes'], [2, 'rayons'], [3, 'reserve'], [4, 'toilettes']]) {
+    await appuyer('#plan [data-cam="' + i + '"]');
+    attendu(await page.evaluate(i => SM.state.cameraActive === i, i), 'plan : caméra ' + nom + ' non choisie');
+    attendu((await page.textContent('#cam-nom')).includes('0' + (i + 1)), 'en-tête de caméra incorrect');
+    await page.waitForTimeout(i === 1 ? 900 : 500);
+    await capture('cam-' + nom);
+  }
+  attendu(await ev(() => SM.monster.estVisible()), 'le Pompiste devrait être visible au parking');
+  await ev(() => SM.ai.deplacer('toilettes', 60));
+  attendu(await ev(() => SM.cameras.niveauParasite() > 0.5), 'pas de parasite quand le Pompiste change de pièce');
+  if (!tactile) {
+    await page.keyboard.press('2');
+    attendu(await ev(() => SM.state.cameraActive === 1), 'touche 2 : caméra parking non choisie');
+    await page.keyboard.press('a');
+    attendu(!(await ev(() => SM.state.portes.gauche)), 'tablette ouverte : le rideau ne doit pas bouger');
+  }
+  if (tactile) await page.tap('#btn-tablette'); else await page.keyboard.press(' ');
+  attendu(await ev(() => !SM.cameras.ouverte && SM.state.cameraActive === null), 'la tablette ne se ferme pas');
+  attendu(!(await visible('#tablette')), 'cadre de la tablette toujours affiché');
+  await ev(() => { SM.ai.reinitialiser(); SM.ai.suspendre(9999); SM.cameras.ouvrir(); });
+
+  // Panne : énergie à 0 → noir, rideaux ouverts, tension, attaque (et la tablette se ferme)
   if (tactile) await page.tap('[data-defense="porte-droite"]'); else await page.keyboard.press('e');
   await ev(() => { SM.state.energie = 0.02; });
   attendu(await attendre(() => SM.power.enPanne), 'pas de panne à 0 %');
   e = await ev(() => ({ portes: SM.state.portes.gauche || SM.state.portes.droite, neon: SM.lights.sources.neon.intensity,
     tension: SM.power.tensionRestante() }));
   attendu(!e.portes && e.neon === 0, 'panne : rideaux ou néon toujours actifs');
+  attendu(!(await ev(() => SM.cameras.ouverte)), 'panne : la tablette reste ouverte');
   attendu(e.tension > 8 && e.tension <= 20, 'tension de panne hors de 10 à 20 s : ' + e.tension);
   await page.waitForTimeout(600);
   await capture('panne');

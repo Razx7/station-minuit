@@ -34,7 +34,8 @@ réussie débloque la suivante (progression sauvegardée dans le navigateur).
 | Regarder à gauche/droite | approcher la souris d'un bord, ou flèches gauche/droite | glisser du doigt |
 | Rideau gauche / droit    | A / E, ou clic sur PORTE du panneau   | bouton « Porte »        |
 | Lumière gauche / droite  | maintenir Q / D, ou LUMIÈRE du panneau | maintenir « Lumière »  |
-| Caméras                  | *à venir*                             | *à venir*               |
+| Tablette de caméras      | Espace, ou bouton « Caméras »         | bouton « Caméras »      |
+| Changer de caméra        | 1 à 5, ou clic sur le plan            | toucher le plan         |
 
 Assis derrière le comptoir, le regard tourne de 75° de chaque côté (150° au total) ;
 la hauteur de la souris incline légèrement la vue. La vitesse suit la sensibilité du regard.
@@ -55,6 +56,19 @@ réserve à gauche, la porte du parking à droite.
   lumière allumée et la caméra. Le HUD affiche le pourcentage et 5 barres d'usage.
 - **À 0 %** : tout s'éteint, les rideaux remontent, 10 à 20 secondes de tension (battements
   de cœur), puis l'attaque, sauf si 6 h arrive avant.
+
+## Tablette de surveillance
+
+Cinq caméras : pompes, parking, rayons, réserve, toilettes. Un plan cliquable choisit la
+caméra affichée. L'image est vert-gris, granuleuse, avec des lignes de balayage et un lent
+balancement. Une coupure parasite la brouille à chaque changement de caméra et quand le
+Pompiste change de pièce : il part des pompes ou des toilettes, passe d'une pièce à l'autre,
+puis rejoint une porte (par la réserve à gauche, par le parking à droite).
+
+Tablette ouverte, la caméra consomme de l'énergie et les panneaux de défense sont hors de
+portée. La panne ferme la tablette. Seule la caméra affichée est rendue, en basse
+définition (216 lignes en qualité basse, 360 en haute), et la vue assise n'est pas
+recalculée pendant ce temps.
 
 ## Menu principal
 
@@ -80,17 +94,17 @@ src/ui.js           pile d'écrans, navigation clavier, Échap, HUD (SM.ui)
 src/menu.js         titre néon, actions des menus, formulaire d'options (SM.menu)
 src/scene.js        renderer, scène, caméra, brouillard (SM.scene)
 src/textures.js     textures canvas (carrelage, métal, affiches…), cube partagé (SM.textures)
-src/models.js       extérieur : route, auvent, pompes, enseigne, parking (SM.models)
+src/models.js       extérieur : route, auvent, pompes, enseigne, parking, toilettes (SM.models)
 src/interior.js     intérieur de la boutique et couloir de la réserve (SM.interior)
 src/lights.js       éclairage, tube qui grésille (SM.lights)
 src/weather.js      pluie (SM.weather)
 src/view.js         regard assis à la première personne (SM.view)
 src/fx.js           grain et vignettage, en calque CSS (SM.fx)
-src/cameras.js      caméras de surveillance (SM.cameras)
+src/cameras.js      tablette, 5 caméras, rendu basse définition et parasites (SM.cameras)
 src/doors.js        rideaux, lampes, panneaux et commandes de défense (SM.doors)
 src/power.js        énergie, barres d'usage, panne (SM.power)
 src/monster.js      le Pompiste : modèle, apparition, sursaut (SM.monster)
-src/ai.js           visites du Pompiste, alerte, attaque (SM.ai)
+src/ai.js           déplacements du Pompiste de pièce en pièce, alerte, attaque (SM.ai)
 src/audio.js        sons Web Audio (SM.audio)
 tools/check.js      vérification Playwright bureau + mobile
 tools/map.sh        carte des fonctions d'un fichier
@@ -106,7 +120,7 @@ Un module qui dépend des préférences ajoute `appliquerOptions(valeurs)`, appe
 Tout est dans `src/config.js` : durée d'une nuit (`nuit.dureeSecondes`), nombre de nuits,
 énergie (`energie` : départ, consommation par équipement, barres, durée de la tension en
 panne), défense (`defense` : touches, vitesse des rideaux, lampe, position des panneaux),
-le Pompiste (`ai` : délais de visite, temps de présence, difficulté par nuit, sursaut), rendu (champ de vision, brouillard,
+le Pompiste (`ai` : délais, pièces et trajets, temps de présence, difficulté par nuit), tablette (`cameras` : positions, résolution, balancement, parasites), rendu (champ de vision, brouillard,
 résolution max), caméra du menu (`menu`), pluie (`pluie`), grésillement des néons (`neon`),
 intérieur (`interieur` : position assise, champ de vision, angle maximal, vitesses du regard,
 brouillard, ventilateur, taille des ombres), grain et vignettage (`fx`),

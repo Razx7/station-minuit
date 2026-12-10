@@ -11,7 +11,8 @@
   var dernierToucher = -1e9;   // les navigateurs émulent la souris après un toucher : on l'ignore
 
   function actif() {
-    return SM.state.phase === 'nuit' && !SM.state.pause && !SM.state.attaque && SM.ui.ecranActif() === null;
+    return SM.state.phase === 'nuit' && !SM.state.pause && !SM.state.attaque && !SM.cameras.ouverte &&
+      SM.ui.ecranActif() === null;
   }
 
   function borner() { cibleLacet = Math.max(-max, Math.min(max, cibleLacet)); }

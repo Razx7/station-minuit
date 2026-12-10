@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#06080b">
   <title>Station Minuit</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <canvas id="rendu" aria-hidden="true"></canvas>
@@ -39,6 +39,7 @@
         <dt>Regarder</dt><dd>approcher la souris des bords, flèches gauche/droite, ou glisser du doigt</dd>
         <dt>Portes</dt><dd>A (gauche) et E (droite), clic sur PORTE, ou boutons à l'écran</dd>
         <dt>Lumières</dt><dd>maintenir Q (gauche) ou D (droite), ou LUMIÈRE</dd>
+        <dt>Caméras</dt><dd>Espace ou bouton « Caméras » ; 1 à 5 ou le plan pour changer</dd>
         <dt>Menus</dt><dd>souris, toucher, ou flèches haut/bas puis Entrée</dd>
         <dt>Pause</dt><dd>Échap, ou le bouton ❚❚ en haut à droite</dd>
         <dt>Retour</dt><dd>Échap dans un sous-menu</dd>
@@ -133,6 +134,20 @@
     <button type="button" id="btn-pause" data-action="pause" aria-label="Pause">❚❚</button>
   </div>
 
+  <!-- Tablette de surveillance (l'image vient du canvas, rendue par src/cameras.js) -->
+  <div id="tablette" class="cache" aria-label="Tablette de surveillance">
+    <p class="tab-entete"><span id="cam-nom">CAM 01 · POMPES</span><span class="rec">● REC</span><span id="cam-horodatage">00:00</span></p>
+    <div id="plan" role="group" aria-label="Plan des caméras">
+      <button type="button" class="salle s-pompes" data-cam="0" aria-pressed="true">01 <span>Pompes</span></button>
+      <button type="button" class="salle s-reserve" data-cam="3" aria-pressed="false">04 <span>Réserve</span></button>
+      <button type="button" class="salle s-rayons" data-cam="2" aria-pressed="false">03 <span>Rayons</span></button>
+      <button type="button" class="salle s-parking" data-cam="1" aria-pressed="false">02 <span>Parking</span></button>
+      <button type="button" class="salle s-toilettes" data-cam="4" aria-pressed="false">05 <span>WC</span></button>
+      <span class="vous" aria-hidden="true">vous</span>
+    </div>
+  </div>
+  <button type="button" id="btn-tablette" class="cache" aria-pressed="false" aria-keyshortcuts="Space">Caméras <kbd>Espace</kbd></button>
+
   <!-- Défense au toucher (écrans tactiles) ; au clavier : A/E portes, Q/D lumières -->
   <div id="defense" class="cache">
     <div class="cote">
@@ -147,27 +162,27 @@
 
   <noscript>Station Minuit nécessite JavaScript.</noscript>
 
-  <script src="vendor/three.min.js?v=4"></script>
-  <script src="src/config.js?v=4"></script>
-  <script src="src/state.js?v=4"></script>
-  <script src="src/save.js?v=4"></script>
-  <script src="src/options.js?v=4"></script>
-  <script src="src/scene.js?v=4"></script>
-  <script src="src/textures.js?v=4"></script>
-  <script src="src/models.js?v=4"></script>
-  <script src="src/interior.js?v=4"></script>
-  <script src="src/lights.js?v=4"></script>
-  <script src="src/weather.js?v=4"></script>
-  <script src="src/view.js?v=4"></script>
-  <script src="src/fx.js?v=4"></script>
-  <script src="src/doors.js?v=4"></script>
-  <script src="src/cameras.js?v=4"></script>
-  <script src="src/power.js?v=4"></script>
-  <script src="src/monster.js?v=4"></script>
-  <script src="src/ai.js?v=4"></script>
-  <script src="src/audio.js?v=4"></script>
-  <script src="src/ui.js?v=4"></script>
-  <script src="src/menu.js?v=4"></script>
-  <script src="src/loop.js?v=4"></script>
+  <script src="vendor/three.min.js?v=5"></script>
+  <script src="src/config.js?v=5"></script>
+  <script src="src/state.js?v=5"></script>
+  <script src="src/save.js?v=5"></script>
+  <script src="src/options.js?v=5"></script>
+  <script src="src/scene.js?v=5"></script>
+  <script src="src/textures.js?v=5"></script>
+  <script src="src/models.js?v=5"></script>
+  <script src="src/interior.js?v=5"></script>
+  <script src="src/lights.js?v=5"></script>
+  <script src="src/weather.js?v=5"></script>
+  <script src="src/view.js?v=5"></script>
+  <script src="src/fx.js?v=5"></script>
+  <script src="src/doors.js?v=5"></script>
+  <script src="src/cameras.js?v=5"></script>
+  <script src="src/power.js?v=5"></script>
+  <script src="src/monster.js?v=5"></script>
+  <script src="src/ai.js?v=5"></script>
+  <script src="src/audio.js?v=5"></script>
+  <script src="src/ui.js?v=5"></script>
+  <script src="src/menu.js?v=5"></script>
+  <script src="src/loop.js?v=5"></script>
 </body>
 </html>

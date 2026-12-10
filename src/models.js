@@ -104,6 +104,35 @@
     }
   }
 
+  /** Toilettes : petite annexe accolée au mur droit de la boutique, porte côté parking. */
+  function toilettes(s) {
+    var L = THREE.MeshLambertMaterial;
+    var carrelage = new L({ map: SM.textures.get('carrelage', [128, 128], 3, 3) });
+    var faience = new L({ color: 0xc9c7bb }), porcelaine = new L({ color: 0xd8d6cc });
+    function mur(l, h, p, x, y, z, ext) {
+      var m = [faience, faience, mat.sombre, mat.sombre, faience, faience];
+      m[ext] = mat.bardage;
+      return boite(s, l, h, p, m, x, y, z);
+    }
+    mur(3.1, 2.8, 0.15, -9.15, 1.4, -11, 5);                 // fond
+    mur(0.15, 2.8, 2.8, -10.7, 1.4, -9.6, 1);                // côté parking
+    mur(1.1, 2.8, 0.15, -10.15, 1.4, -8.2, 4);               // façade, avec porte
+    mur(1.2, 2.8, 0.15, -8.2, 1.4, -8.2, 4);
+    mur(0.8, 0.6, 0.15, -9.2, 2.5, -8.2, 4);
+    boite(s, 3.3, 0.15, 3.0, mat.sombre, -9.15, 2.85, -9.6);   // toit
+    var porte = boite(s, 0.05, 2.1, 0.78, mat.rouge, -9.6, 1.05, -8.0);
+    porte.rotation.y = 0.9; porte.updateMatrix();             // porte battante entrouverte
+    plan(s, 3, 2.7, carrelage, -9.15, 0.013, -9.6);
+    boite(s, 0.42, 0.42, 0.55, porcelaine, -9.9, 0.21, -10.55);   // cuvette
+    boite(s, 0.46, 0.5, 0.18, porcelaine, -9.9, 0.62, -10.84);    // réservoir
+    boite(s, 0.5, 0.12, 0.38, porcelaine, -8.4, 0.85, -10.75);    // lavabo
+    boite(s, 0.5, 0.65, 0.02, mat.sombre, -8.4, 1.55, -10.91);    // miroir sans reflet
+    boite(s, 0.3, 0.05, 0.1, mat.tube, -9.15, 2.75, -9.6);        // ampoule (sans lumière dynamique)
+    var e = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshBasicMaterial({
+      map: SM.textures.etiquette('WC', '#1d2b3a', '#c9d6e3') }));
+    e.position.set(-8.2, 2.35, -8.12); s.add(e);
+  }
+
   SM.models = {
     mat: mat,
     groupe: null,
@@ -115,6 +144,7 @@
       materiaux();
       this.groupe = new THREE.Group();
       station(this.groupe);
+      toilettes(this.groupe);
       SM.scene.scene.add(this.groupe);
     },
 

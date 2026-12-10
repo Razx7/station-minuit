@@ -12,7 +12,8 @@
 
   function actif() {
     var s = SM.state;
-    return s.phase === 'nuit' && !s.pause && !s.attaque && !SM.power.enPanne && SM.ui.ecranActif() === null;
+    return s.phase === 'nuit' && !s.pause && !s.attaque && !SM.power.enPanne && !SM.cameras.ouverte &&
+      SM.ui.ecranActif() === null;
   }
 
   function rideau(g, cote) {

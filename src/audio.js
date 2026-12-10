@@ -124,6 +124,12 @@
       this.metal(t + duree, 95, A.rideau, 0.9);
     },
 
+    /** Grésillement de la tablette (allumage, changement de caméra, parasites). */
+    statique: function (duree) {
+      if (!this.ctx) return;
+      this.bruit(this.ctx.currentTime, duree, 'highpass', 2500, 0.7, A.statique);
+    },
+
     /** Le Pompiste cogne contre un rideau fermé. */
     coup: function () {
       if (!this.ctx) return;

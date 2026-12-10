@@ -3,7 +3,7 @@
 var SM = {};
 
 SM.config = {
-  version: '0.4.0',
+  version: '0.5.0',
   sauvegarde: { cle: 'station-minuit.v1' },
   nuit: {
     dureeSecondes: 360,   // durée réelle d'une nuit (minuit → 6 h)
@@ -28,15 +28,42 @@ SM.config = {
     // Panneaux de commande : position, rotation y (face au joueur), hors des lignes de vue des portes.
     panneaux: { gauche: [2.45, 1.2, -9.25, -1.94], droite: [-2.3, 1.2, -10.35, 1.59] }
   },
-  // Le Pompiste : vient à une porte, y reste, attaque si elle est ouverte à la fin du délai.
+  // Le Pompiste : erre de pièce en pièce (visible aux caméras), puis vient à une porte ;
+  // il attaque si le rideau est ouvert à la fin de son attente.
   ai: {
-    premiereVisite: [16, 28],   // secondes
-    intervalle: [9, 20],        // entre deux visites
+    premiereVisite: [14, 24],   // secondes avant sa première apparition
+    sejour: [6, 12],            // temps passé dans une pièce
     presence: [7, 11],          // temps à la porte
-    facteurNuit: 0.85,          // × intervalle et présence à chaque nuit suivante
+    facteurNuit: 0.85,          // × séjour et présence à chaque nuit suivante
     presenceMin: 3.5,
+    sejourMin: 3,
+    versPorte: 0.6,             // probabilité d'aller à la porte depuis une pièce voisine
     attaque: 1.6,               // durée du sursaut avant l'écran de fin
-    positions: { gauche: [8.4, -9.5, -1.5708], droite: [-8.7, -6.7, 1.5708] } // x, z, rotation y
+    depart: ['pompes', 'toilettes'],
+    // Pièces voisines ; 'porte-gauche' / 'porte-droite' mènent aux rideaux.
+    graphe: { pompes: ['parking', 'reserve'], parking: ['pompes', 'toilettes', 'porte-droite'],
+      toilettes: ['parking'], reserve: ['pompes', 'porte-gauche'] },
+    // x, z, rotation y
+    positions: { gauche: [8.4, -9.5, -1.5708], droite: [-8.7, -6.7, 1.5708] },
+    salles: { pompes: [1.6, 3.2, 3.1416], parking: [-11.2, -3.8, 1.9], toilettes: [-9.4, -9.9, 0.8],
+      reserve: [9.9, -9.5, -1.5708] }
+  },
+  // Tablette de surveillance : une seule caméra rendue à la fois, en basse résolution.
+  cameras: {
+    touche: ' ',
+    liste: [
+      { id: 'pompes', nom: 'Pompes', pos: [5.9, 3.75, 5.8], cible: [-1, 0.9, 0] },
+      { id: 'parking', nom: 'Parking', pos: [-7.8, 3.1, -4.7], cible: [-11.6, 0.6, -5.2] },
+      { id: 'rayons', nom: 'Rayons', pos: [7.1, 2.95, -5.35], cible: [-1, 0.7, -8.3] },
+      { id: 'reserve', nom: 'Réserve', pos: [11.75, 2.1, -10.0], cible: [7.6, 0.9, -9.3] },
+      { id: 'toilettes', nom: 'Toilettes', pos: [-7.9, 2.45, -8.5], cible: [-10.1, 0.5, -10.6] }
+    ],
+    champVision: 62,
+    hauteur: { basse: 216, haute: 360 },   // résolution verticale du rendu, en pixels
+    balancement: { angle: 0.12, periode: 10 },  // radians, secondes (÷4 si « réduire »)
+    gain: 2.6,                // vision nocturne
+    bruit: 0.11,
+    parasite: { changement: 0.45, monstre: 1, decroissance: 1.6 }   // intensité, par seconde
   },
   rendu: {
     fond: 0x06080b,
@@ -83,6 +110,6 @@ SM.config = {
     }
   },
   audio: { pluie: 0.22, bourdon: 0.07, gresillement: 0.012, clic: 0.06, rideau: 0.22, alerte: 0.3,
-    cri: 0.55, coup: 0.6, pas: 0.25, coeur: 0.4 },
+    cri: 0.55, coup: 0.6, pas: 0.25, coeur: 0.4, statique: 0.12 },
   debug: false
 };

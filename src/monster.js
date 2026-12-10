@@ -44,11 +44,11 @@
       SM.scene.scene.add(groupe);
     },
 
-    /** Montre le Pompiste à la porte indiquée (ou le cache si null). */
-    afficher: function (cote) {
+    /** Place le Pompiste à une porte ('gauche', 'droite') ou dans une pièce ; null le cache. */
+    afficher: function (lieu) {
       if (!groupe || sursaut) return;
-      if (!cote) { groupe.visible = false; return; }
-      var p = A.positions[cote];
+      if (!lieu) { groupe.visible = false; return; }
+      var p = A.positions[lieu] || A.salles[lieu];
       groupe.position.set(p[0], 0, p[1]);
       groupe.rotation.set(0, p[2], 0);
       groupe.visible = true;

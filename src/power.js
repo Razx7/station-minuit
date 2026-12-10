@@ -37,6 +37,7 @@
     coupure: function () {
       if (this.enPanne) return;
       this.enPanne = true;
+      SM.cameras.fermer();
       tension = E.panne.tensionMin + Math.random() * (E.panne.tensionMax - E.panne.tensionMin);
       var L = SM.lights.sources, M = SM.models.mat, I = SM.interior;
       [L.auvent, L.neon, L.lampe].forEach(eteindreLumiere);

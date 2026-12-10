@@ -72,7 +72,8 @@
     },
 
     rendre: function () {
-      if (this.pret) this.renderer.render(this.scene, this.camera);
+      if (!this.pret || SM.cameras.rendre()) return;   // tablette ouverte : seule la caméra affichée
+      this.renderer.render(this.scene, this.camera);
     }
   };
 })();
