@@ -5,3 +5,5 @@ Thumbs.db
 *.bak
 *.log
 .claude/settings.local.json
+__pycache__/
+*.blend1

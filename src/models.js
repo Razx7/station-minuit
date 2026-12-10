@@ -133,8 +133,28 @@
     e.position.set(-8.2, 2.35, -8.12); s.add(e);
   }
 
+  /** base64 → tableau typé (données exportées de Blender par tools/blender/export_sm.py). */
+  function binaire(b64, Type) {
+    var c = atob(b64), u = new Uint8Array(c.length);
+    for (var i = 0; i < c.length; i++) u[i] = c.charCodeAt(i);
+    return new Type(u.buffer);
+  }
+
+  /** Partie de modèle Blender → BufferGeometry (groupes = index des matériaux). */
+  function maillage(d) {
+    var q = binaire(d.p, Int16Array), p = new Float32Array(q.length), g = new THREE.BufferGeometry();
+    for (var i = 0; i < q.length; i++) p[i] = q[i] * d.s;
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(binaire(d.n, Int8Array), 3, true));
+    g.setIndex(new THREE.BufferAttribute(binaire(d.i, Uint16Array), 1));
+    d.groupes.forEach(function (x) { g.addGroup(x[0], x[1], x[2]); });
+    g.computeBoundingSphere();
+    return g;
+  }
+
   SM.models = {
     mat: mat,
+    maillage: maillage,
     groupe: null,
     boite: boite,
     plan: plan,

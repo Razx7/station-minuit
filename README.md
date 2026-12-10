@@ -4,8 +4,9 @@ Jeu d'horreur en 3D dans le navigateur. Vous êtes seul de garde dans une statio
 isolée, de minuit à 6 h. Surveillez les caméras, gérez l'énergie, fermez les bonnes portes
 au bon moment… et tenez jusqu'à l'aube.
 
-Univers 100 % original : modèles en géométries Three.js, textures dessinées sur canvas,
-sons synthétisés en Web Audio. Aucun asset externe, aucune ressource distante.
+Univers 100 % original : décor en géométries Three.js, personnages modélisés dans Blender
+par nos propres scripts, textures dessinées sur canvas, sons synthétisés en Web Audio.
+Aucune ressource distante, aucun asset tiers.
 
 **Jouer en ligne :** https://razx7.github.io/station-minuit/
 
@@ -86,6 +87,7 @@ index.html          page unique, charge les scripts dans l'ordre
 style.css           interface (écrans, HUD)
 vendor/three.min.js Three.js r160 (licence : vendor/three.LICENSE)
 src/config.js       tous les réglages ; déclare le seul global : SM
+src/modeles/        maillages exportés de Blender (générés, ne pas modifier à la main)
 src/state.js        état de la partie (SM.state)
 src/save.js         progression, localStorage (SM.save)
 src/options.js      préférences du joueur, localStorage (SM.options)
@@ -142,6 +144,23 @@ Objectif : 60 images/s sur un téléphone moyen.
   instance (`InstancedMesh`), matériaux Lambert réutilisés.
 - Grain et vignettage en CSS : aucune passe de rendu supplémentaire.
 - Environ 100 à 150 appels de dessin et 3 000 triangles par image (mesurés par le test).
+
+## Modèles Blender
+
+Le Pompiste est modélisé dans Blender, entièrement par script : `tools/blender/pompiste.py`
+(squelette + modificateur Peau, subdivision, allègement, matériaux par zone ; tête séparée
+pour pivoter au cou). `tools/blender/export_sm.py` écrit le maillage dans
+`src/modeles/pompiste.js` : positions et normales quantifiées en base64, décodées par
+`SM.models.maillage()`. Pas de chargeur glTF ni de fichier binaire à télécharger : le jeu
+reste une page qui marche en `file://`. Environ 3 300 triangles, 5 matériaux.
+
+```bash
+pip install bpy                      # Blender en module Python (pas besoin de l'interface)
+python3 tools/blender/pompiste.py    # régénère src/modeles/pompiste.js et pompiste.blend
+```
+
+`tools/blender/pompiste.blend` s'ouvre dans Blender pour regarder ou retoucher le modèle ;
+pour garder les retouches, les reporter dans le script, qui fait foi.
 
 ## Vérifier
 

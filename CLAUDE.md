@@ -22,7 +22,8 @@ Jeu d'horreur 3D (survie à la caméra, station-service, de nuit). **Français p
 ## Invariants
 - HTML/CSS/JS pur, scripts classiques (pas de modules ES), marche en `file://` et Pages.
 - Seule dépendance : `vendor/three.min.js` (r160). Ne jamais lire ni modifier ce fichier.
-- Aucun asset externe ni requête distante : géométries, textures canvas, sons synthétisés.
+- Aucune requête distante ni asset tiers : géométries, textures canvas, sons synthétisés ;
+  personnages via `tools/blender/*.py` → `src/modeles/*.js` (généré, jamais lu ni retouché).
 - Chaque fichier : `'use strict'`, IIFE, expose un seul `SM.<module>` avec `init()` et
   `update(dt)` (+ `appliquerOptions(o)` si besoin). Aucun nouveau global. Moins de 12 Ko par fichier si possible.
 - Nouveau script : l'ajouter dans `index.html` (avant `loop.js`) et dans `ordre` de loop.js.
