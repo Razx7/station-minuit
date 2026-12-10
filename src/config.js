@@ -50,7 +50,10 @@ SM.config = {
   },
   // Tablette de surveillance : une seule caméra rendue à la fois, en basse résolution.
   // Le Pompiste : sourire qui s'élargit (0 = rictus, 1 = béant), par seconde.
-  monstre: { sourire: { repos: 0.15, porte: 0.85, vitesse: 0.12, sursaut: 5 } },
+  monstre: { sourire: { repos: 0.15, porte: 0.85, vitesse: 0.12, sursaut: 5 },
+    respiration: 3.6,     // secondes par souffle
+    tourneTete: 0.9,      // vitesse à laquelle il tourne la tête vers celui qui le regarde
+    tic: 5 },             // secondes max entre deux tics nerveux de la tête
   cameras: {
     touche: ' ',
     liste: [
@@ -74,6 +77,8 @@ SM.config = {
     pixelRatioMax: 2,     // qualité haute ; la qualité basse force 1
     brouillard: { couleur: 0x06080b, proche: 8, loin: 52 }
   },
+  // Post-traitement (qualité haute) : halo des lumières, aberration chromatique, exposition.
+  post: { halo: 0.75, seuil: 0.55, aberration: 0.012, exposition: 1.05 },
   // Caméra du menu : vue depuis la route, oscillation lente.
   menu: {
     position: [-3.5, 1.7, 19],

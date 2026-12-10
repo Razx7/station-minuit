@@ -102,10 +102,11 @@ src/lights.js       éclairage, tube qui grésille (SM.lights)
 src/weather.js      pluie (SM.weather)
 src/view.js         regard assis à la première personne (SM.view)
 src/fx.js           grain et vignettage, en calque CSS (SM.fx)
+src/post.js         post-traitement en qualité haute : halo, étalonnage, aberration (SM.post)
 src/cameras.js      tablette, 5 caméras, rendu basse définition et parasites (SM.cameras)
 src/doors.js        rideaux, lampes, panneaux et commandes de défense (SM.doors)
 src/power.js        énergie, barres d'usage, panne (SM.power)
-src/monster.js      le Pompiste : modèle, apparition, sursaut (SM.monster)
+src/monster.js      le Pompiste : squelette animé, sourire, apparition, sursaut (SM.monster)
 src/ai.js           déplacements du Pompiste de pièce en pièce, alerte, attaque (SM.ai)
 src/audio.js        sons Web Audio (SM.audio)
 tools/check.js      vérification Playwright bureau + mobile
@@ -143,6 +144,12 @@ Objectif : 60 images/s sur un téléphone moyen.
 - Un seul cube unité partagé pour les boîtes du décor, produits des rayons en une seule
   instance (`InstancedMesh`), matériaux Lambert réutilisés.
 - Grain et vignettage en CSS : aucune passe de rendu supplémentaire.
+- Post-traitement en qualité haute seulement, en une seule passe : la vue est rendue dans
+  une texture anticrénelée, le halo des lumières est lu dans ses niveaux de mipmap (pas de
+  flou à calculer), puis épaule douce, étalonnage nuit et aberration chromatique (atténuée
+  par « réduire les flashs »). En qualité basse, rendu direct.
+- Forêt en une seule instance (`InstancedMesh`) qui ondule au vent.
+- Le Pompiste n'est animé (os, morph) que lorsqu'il est visible.
 - Environ 100 à 150 appels de dessin et 3 000 triangles par image (mesurés par le test).
 
 ## Modèles Blender
@@ -153,7 +160,20 @@ tête séparée pour pivoter au cou, orbites creuses qui coulent). Sa bouche est
 fendu hérissé de 27 dents en aiguille, posé sur le visage par lancer de rayons ; une forme
 Blender (*shape key* « sourire ») l'élargit et allonge les dents. En jeu, c'est une *morph
 target* : le sourire s'élargit lentement tant qu'il attend à une porte, et s'ouvre en grand
-au sursaut (réglages : `monstre.sourire` dans config.js). `tools/blender/export_sm.py` écrit le maillage dans
+au sursaut (réglages : `monstre.sourire` dans config.js).
+
+Le script crée aussi une **armature Blender** (42 os : colonne, cou, bras, mains, 3 doigts
+par main, jambes) et pondère chaque sommet selon sa distance aux os ; le `.blend` peut donc
+être posé dans Blender. En jeu, c'est un `THREE.SkinnedMesh` animé par code :
+- respiration du dos voûté, balancement, genoux qui ploient ;
+- tête qui se tourne lentement vers celui qui le regarde — le joueur, ou la caméra de
+  surveillance qui le filme — et tics nerveux soudains ;
+- doigts griffus qui pianotent sans arrêt ;
+- à la porte, plus le sourire s'élargit, plus son bras se tend vers vous, doigts qui font
+  signe d'approcher ; la mâchoire claque par salves ;
+- au sursaut : redressé, bras en avant, gueule qui claque en continu.
+
+Les secousses (tics, tremblement) sont atténuées par « réduire les flashs et les secousses ». `tools/blender/export_sm.py` écrit le maillage dans
 `src/modeles/pompiste.js` : positions et normales quantifiées en base64, décodées par
 `SM.models.maillage()`. Pas de chargeur glTF ni de fichier binaire à télécharger : le jeu
 reste une page qui marche en `file://`. Environ 3 650 triangles, 7 matériaux.

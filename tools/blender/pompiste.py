@@ -58,6 +58,7 @@ def appliquer(o):
 # (position, rayon x, rayon y) ; Blender : Z en haut, le Pompiste regarde vers −Y.
 S = []
 A = []
+OS = []             # (nom de l'os, sommet de départ, sommet d'arrivée) : un os par segment
 
 
 def pt(x, y, z, rx, ry=None):
@@ -65,31 +66,36 @@ def pt(x, y, z, rx, ry=None):
     return len(S) - 1
 
 
-def chaine(depart, points):
+def chaine(depart, points, noms):
     prec = depart
-    for p in points:
+    for p, nom in zip(points, noms):
         i = pt(*p)
         A.append((prec, i))
+        OS.append((nom, prec, i))
         prec = i
     return prec
 
 
 bassin = pt(0, 0.0, 1.02, 0.16, 0.11)
 dos = chaine(bassin, [(0, 0.02, 1.28, 0.15, 0.1), (0, 0.07, 1.5, 0.17, 0.12),
-                      (0, 0.1, 1.68, 0.2, 0.13)])                  # dos voûté
-cou = chaine(dos, [(0, 0.02, 1.81, 0.065), (0, -0.09, 1.91, 0.045)])
+                      (0, 0.1, 1.68, 0.2, 0.13)], ['reins', 'dos', 'torse'])   # dos voûté
+cou = chaine(dos, [(0, 0.02, 1.81, 0.065), (0, -0.09, 1.91, 0.045)], ['cou', 'nuque'])
 for c in (-1, 1):
+    cote = 'g' if c > 0 else 'd'          # +x = gauche du Pompiste
+    n = lambda *noms: [x + '_' + cote for x in noms]
     # jambes maigres, genoux légèrement fléchis, bottes
     chaine(bassin, [(c * 0.11, 0.0, 0.98, 0.085), (c * 0.13, -0.03, 0.55, 0.062),
                     (c * 0.135, 0.0, 0.1, 0.05), (c * 0.14, -0.05, 0.05, 0.06, 0.07),
-                    (c * 0.14, -0.17, 0.035, 0.05, 0.035)])
+                    (c * 0.14, -0.17, 0.035, 0.05, 0.035)], n('hanche', 'cuisse', 'tibia', 'pied', 'orteils'))
     # bras trop longs : épaule, coude, poignet sous les genoux
     poignet = chaine(dos, [(c * 0.27, 0.05, 1.7, 0.06), (c * 0.36, 0.03, 1.3, 0.048),
-                           (c * 0.39, -0.03, 0.8, 0.034), (c * 0.395, -0.05, 0.7, 0.03, 0.022)])
+                           (c * 0.39, -0.03, 0.8, 0.034), (c * 0.395, -0.05, 0.7, 0.03, 0.022)],
+                     n('clavicule', 'bras', 'avantbras', 'main'))
     for k, d in enumerate((-0.035, 0.0, 0.035)):                   # doigts interminables
         bout = chaine(poignet, [(c * (0.395 + d * 0.3), -0.05 + d, 0.6, 0.011),
                                 (c * (0.39 + d * 0.5), -0.06 + d, 0.47 - abs(d), 0.009),
-                                (c * (0.385 + d * 0.5), -0.09 + d, 0.4 - abs(d), 0.006)])
+                                (c * (0.385 + d * 0.5), -0.09 + d, 0.4 - abs(d), 0.006)],
+                      n('doigt%d1' % k, 'doigt%d2' % k, 'doigt%d3' % k))
         GRIFFES.append((Vector(S[bout][0]), (Vector(S[bout][0]) - Vector(S[bout - 1][0])).normalized()))
 
 me = bpy.data.meshes.new('corps')
@@ -145,6 +151,43 @@ if hit[0]:
                                       @ Matrix.Diagonal((0.065, 0.006, 0.038, 1))), 'dents')
 bm.to_mesh(corps.data)
 bm.free()
+
+# ---------- Squelette : armature Blender + poids (distance de chaque sommet aux os) ----------
+arm = bpy.data.armatures.new('squelette')
+armature = bpy.data.objects.new('Squelette', arm)
+bpy.context.scene.collection.objects.link(armature)
+bpy.context.view_layer.objects.active = armature
+bpy.ops.object.mode_set(mode='EDIT')
+racine = arm.edit_bones.new('racine')
+racine.head, racine.tail = Vector(S[bassin][0]), Vector(S[bassin][0]) + Vector((0, 0, 0.1))
+fin = {bassin: racine}                    # sommet → os qui s'y termine
+for nom, a, b in OS:
+    e = arm.edit_bones.new(nom)
+    e.head, e.tail = Vector(S[a][0]), Vector(S[b][0])
+    e.parent = fin[a]
+    e.use_connect = False
+    fin[b] = e
+bpy.ops.object.mode_set(mode='OBJECT')
+NOMS_OS = ['racine'] + [o[0] for o in OS]
+
+
+def distance_segment(p, a, b):
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+    return (p - (a + ab * t)).length
+
+
+groupes = {nom: corps.vertex_groups.new(name=nom) for nom in NOMS_OS[1:]}
+segments = [(nom, Vector(S[a][0]), Vector(S[b][0])) for nom, a, b in OS]
+for v in corps.data.vertices:
+    d = sorted((distance_segment(v.co, a, b), nom) for nom, a, b in segments)[:3]
+    w = [(1 / (x + 0.004) ** 4, nom) for x, nom in d]
+    tot = sum(x for x, _ in w)
+    for x, nom in w:
+        if x / tot > 0.02:
+            groupes[nom].add([v.index], x / tot, 'REPLACE')
+corps.parent = armature
+corps.modifiers.new('squelette', 'ARMATURE').object = armature
 
 # ---------- Tête : crâne allongé, orbites creuses, casquette ----------
 bm = bmesh.new()
@@ -270,7 +313,7 @@ for i, co in enumerate(V1):
 
 # ---------- Export ----------
 bpy.context.view_layer.update()
-pc, nc = export_sm.partie(corps, MATERIAUX, Vector((0, 0, 0)))
+pc, nc = export_sm.partie(corps, MATERIAUX, Vector((0, 0, 0)), armature)
 pt_, nt = export_sm.partie(tete, MATERIAUX, COU)
 pb, nb = export_sm.partie(bouche_, MATERIAUX, COU)
 print('triangles : corps %d, tête %d, bouche %d' % (nc, nt, nb))

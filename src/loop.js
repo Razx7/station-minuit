@@ -2,7 +2,7 @@
 /* Boucle principale et démarrage : ordre d'initialisation et de mise à jour des modules. */
 (function () {
   var N = SM.config.nuit;
-  var ordre = ['options', 'scene', 'textures', 'models', 'interior', 'lights', 'weather', 'view', 'fx',
+  var ordre = ['options', 'scene', 'textures', 'models', 'interior', 'lights', 'weather', 'view', 'fx', 'post',
     'doors', 'cameras', 'power', 'monster', 'ai', 'audio', 'ui', 'menu'];
   var dernier = 0, actif = false;
 

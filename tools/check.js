@@ -172,7 +172,7 @@ async function verifier(navigateur, profil) {
 
   // 7. Défense : rideaux, lumières, Pompiste, panne
   const ev = f => page.evaluate(f);
-  const attendre = (f, arg, ms = 4000) => page.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
+  const attendre = (f, arg, ms = 10000) => page.waitForFunction(f, arg, { timeout: ms }).then(() => true, () => false);
   const relancer = async () => {   // écran de fin → nouvelle nuit, Pompiste tenu à l'écart
     await appuyer('#btn-suite');
     await ev(() => SM.ai.suspendre(9999));
@@ -193,7 +193,8 @@ async function verifier(navigateur, profil) {
   await capture('rideau');
   // Pompiste à la porte fermée : il cogne et repart, pas d'attaque
   await ev(() => SM.ai.forcer('gauche', 0.5));
-  await page.waitForTimeout(1200);
+  // temps de jeu (pas borné à 0,1 s) : à quelques images/s, il avance moins vite que l'horloge
+  await attendre(() => SM.ai.position() === null || !!SM.state.attaque, null, 10000);
   e = await ev(() => ({ pos: SM.ai.position(), phase: SM.state.phase, attaque: !!SM.state.attaque }));
   attendu(e.pos === null && e.phase === 'nuit' && !e.attaque, 'rideau fermé : le Pompiste devrait repartir sans attaquer');
   if (tactile) await page.tap('[data-defense="porte-gauche"]'); else await page.keyboard.press('a');
@@ -234,7 +235,7 @@ async function verifier(navigateur, profil) {
   attendu(await attendre(() => !!SM.state.attaque), 'pas d\'attaque avec le rideau levé');
   await page.waitForTimeout(350);
   await capture('attaque');
-  attendu(await ev(() => SM.monster.sourire() > 0.9), 'sursaut : sourire pas grand ouvert');
+  attendu(await ev(() => SM.monster.sourire() > 0.9 && SM.monster.tension() > 0.5), 'sursaut : sourire pas grand ouvert ou bras pas tendus');
   attendu(await attendre(() => SM.state.phase === 'defaite'), 'pas d\'écran de défaite après l\'attaque');
   attendu((await page.textContent('#fin-titre')).includes('rideau'), 'message de défaite (porte) incorrect');
 

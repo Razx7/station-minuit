@@ -175,7 +175,7 @@
       t += dt;
       var s = SM.state;
       if (this.ouverte && (s.phase !== 'nuit' || s.attaque || s.pause || SM.power.enPanne || SM.ui.ecranActif() !== null)) this.fermer();
-      dom['btn-tablette'].classList.toggle('cache', s.phase !== 'nuit' || SM.ui.ecranActif() !== null);
+      dom['btn-tablette'].classList.toggle('cache', s.phase !== 'nuit' || !!s.attaque || SM.ui.ecranActif() !== null);
       dom['btn-tablette'].disabled = SM.power.enPanne;
       parasite = Math.max(0, parasite - C.parasite.decroissance * dt);
       var u = quad.material.uniforms;

@@ -93,15 +93,17 @@
     [[-11.6, -5.2], [-13.4, -5.2], [-11.6, -7.8], [-13.4, -7.8]].forEach(function (r) {
       boite(s, 0.25, 0.6, 0.6, mat.sombre, r[0], 0.3, r[1]);
     });
+    // Forêt : un seul InstancedMesh, sapins qui ondulent au vent (pivot au pied, voir update).
     var cone = new THREE.ConeGeometry(1.6, 7, 6);
+    cone.translate(0, 3.5, 0);
+    foret = new THREE.InstancedMesh(cone, mat.foret, 46);
     for (var i = 0; i < 46; i++) {
-      var a = new THREE.Mesh(cone, mat.foret), cote = i % 2 ? 1 : -1;
-      var fond = i < 26;
-      a.position.set(fond ? -36 + i * 2.9 + Math.random() : cote * (14 + Math.random() * 14),
-        3.2, fond ? -16 - Math.random() * 10 : -12 + Math.random() * 18);
-      a.scale.setScalar(0.8 + Math.random() * 0.9);
-      s.add(a);
+      var cote = i % 2 ? 1 : -1, fond = i < 26;
+      sapins.push([fond ? -36 + i * 2.9 + Math.random() : cote * (14 + Math.random() * 14),
+        fond ? -16 - Math.random() * 10 : -12 + Math.random() * 18, 0.8 + Math.random() * 0.9, Math.random() * 6]);
     }
+    onduler(0);
+    s.add(foret);
   }
 
   /** Toilettes : petite annexe accolée au mur droit de la boutique, porte côté parking. */
@@ -152,9 +154,29 @@
     if (d.f) g.morphAttributes.position = d.f.map(positions);   // formes Blender (shape keys)
     g.setAttribute('normal', new THREE.BufferAttribute(binaire(d.n, Int8Array), 3, true));
     g.setIndex(new THREE.BufferAttribute(binaire(d.i, Uint16Array), 1));
+    if (d.si) {                                                 // squelette : 4 os et 4 poids par sommet
+      var w = binaire(d.sw, Uint8Array), f = new Float32Array(w.length);
+      for (var j = 0; j < w.length; j++) f[j] = w[j] / 255;
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(binaire(d.si, Uint8Array)), 4));
+      g.setAttribute('skinWeight', new THREE.BufferAttribute(f, 4));
+    }
     d.groupes.forEach(function (x) { g.addGroup(x[0], x[1], x[2]); });
     g.computeBoundingSphere();
     return g;
+  }
+
+  var foret = null, sapins = [], tempsVent = 0, m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  var eul = new THREE.Euler(), pos = new THREE.Vector3(), ech = new THREE.Vector3();
+
+  /** Balancement des sapins : rafales lentes, chaque arbre décalé. */
+  function onduler(t) {
+    for (var i = 0; i < sapins.length; i++) {
+      var a = sapins[i], v = Math.sin(t * 0.55 + a[3]) * 0.025 + Math.sin(t * 1.7 + a[3] * 2) * 0.008;
+      eul.set(v * 0.4, 0, v);
+      m4.compose(pos.set(a[0], -0.3, a[1]), q.setFromEuler(eul), ech.setScalar(a[2]));
+      foret.setMatrixAt(i, m4);
+    }
+    foret.instanceMatrix.needsUpdate = true;
   }
 
   SM.models = {
@@ -173,6 +195,10 @@
       SM.scene.scene.add(this.groupe);
     },
 
-    update: function () {}
+    update: function (dt) {
+      if (!foret) return;
+      tempsVent += dt;
+      onduler(tempsVent);
+    }
   };
 })();

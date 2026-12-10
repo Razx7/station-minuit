@@ -21,6 +21,7 @@
         return;
       }
       this.renderer.setClearColor(R.fond, 1);
+      this.renderer.info.autoReset = false;
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(R.fond);
       this.scene.fog = new THREE.Fog(R.brouillard.couleur, R.brouillard.proche, R.brouillard.loin);
@@ -72,7 +73,9 @@
     },
 
     rendre: function () {
-      if (!this.pret || SM.cameras.rendre()) return;   // tablette ouverte : seule la caméra affichée
+      if (!this.pret) return;
+      this.renderer.info.reset();                       // statistiques de l'image entière
+      if (SM.cameras.rendre() || SM.post.rendre()) return;   // tablette, ou post-traitement (haute)
       this.renderer.render(this.scene, this.camera);
     }
   };

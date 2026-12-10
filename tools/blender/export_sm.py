@@ -4,6 +4,8 @@ Chaque partie devient { pivot, s, p, n, i, groupes } :
   p : positions Int16 quantifiées (× s), relatives au pivot, repère Three (Y en haut)
   n : normales Int8 normalisées ; i : indices Uint16 ; groupes : [début, nombre, matériau]
   f : (facultatif) formes Blender (shape keys) → morph targets Three, mêmes sommets, même s
+  os, si, sw : (facultatif) squelette [nom, parent, x, y, z de la tête de l'os] et, par sommet,
+      4 index d'os (Uint8) et 4 poids (Uint8 / 255) → THREE.SkinnedMesh
 Le tout en base64, décodé par SM.models.maillage(). Fonctionne en file:// (simple script).
 """
 import base64, struct, bpy
@@ -17,7 +19,7 @@ def vers_three(v):          # Blender (Z en haut, face −Y) → Three (Y en hau
     return (v[0], v[2], -v[1])
 
 
-def partie(obj, materiaux, pivot):
+def partie(obj, materiaux, pivot, armature=None):
     """Maillage évalué (modificateurs appliqués) de obj, matériaux nommés selon `materiaux`."""
     dg = bpy.context.evaluated_depsgraph_get()
     me = obj.evaluated_get(dg).to_mesh()
@@ -60,6 +62,23 @@ def partie(obj, materiaux, pivot):
          'n': _b64('b', nor), 'i': _b64('H', index), 'groupes': groupes}
     if formes:
         d['f'] = [_b64('h', [int(round(c / s)) for p in f for c in p]) for f in formes]
+    if armature:
+        os_ = list(armature.data.bones)
+        idx = {b.name: i for i, b in enumerate(os_)}
+        d['os'] = [[b.name, idx[b.parent.name] if b.parent else -1]
+                   + [round(c, 4) for c in vers_three(armature.matrix_world @ b.head_local - pivot)] for b in os_]
+        nom_groupe = {g.index: g.name for g in obj.vertex_groups}
+        si, sw = [], []
+        for _, _, v in sommets:
+            g = sorted(((x.weight, idx[nom_groupe[x.group]]) for x in obj.data.vertices[v].groups
+                        if nom_groupe[x.group] in idx), reverse=True)[:4]
+            tot = sum(w for w, _ in g) or 1
+            g += [(0, 0)] * (4 - len(g))
+            q = [int(round(w / tot * 255)) for w, _ in g]
+            q[0] += 255 - sum(q)                      # somme exacte = 1
+            si += [o for _, o in g]
+            sw += q
+        d['si'], d['sw'] = _b64('B', si), _b64('B', sw)
     return d, len(tris)
 
 

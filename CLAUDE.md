@@ -9,8 +9,8 @@ Jeu d'horreur 3D (survie à la caméra, station-service, de nuit). **Français p
   démarrage/boucle/nuit · `ui.js` pile d'écrans, clavier, HUD · `menu.js` menus, néon.
 - `scene.js` renderer/brouillard · `textures.js` canvas + cube partagé · `models.js`
   extérieur · `interior.js` boutique · `lights.js` · `weather.js` pluie · `view.js` regard
-  · `fx.js` grain/vignette · `doors.js` rideaux/lampes/panneaux · `power.js` énergie/panne
-  · `monster.js` le Pompiste · `ai.js` visites/attaque · `cameras.js` tablette · `audio.js`.
+  · `fx.js` grain/vignette · `post.js` halo/étalonnage · `doors.js` rideaux/lampes/panneaux · `power.js` énergie/panne
+  · `monster.js` Pompiste animé (os) · `ai.js` visites/attaque · `cameras.js` tablette · `audio.js`.
 - `tools/check.js` test Playwright · `tools/map.sh` carte · `tools/bump-version.sh` ?v=.
 
 ## Méthode
