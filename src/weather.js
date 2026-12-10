@@ -6,9 +6,11 @@
   var lignes = null, positions = null, vitesses = null, actives = max;
 
   function placer(i, hautAleatoire) {
-    var c = SM.scene.camera.position, k = i * 6;
-    var x = c.x + (Math.random() - 0.5) * P.zone;
-    var z = c.z - 2 - Math.random() * P.zone;
+    var k = i * 6;
+    // Zone fixe autour de la station, jamais à l'intérieur de la boutique ni du couloir.
+    var x = (Math.random() - 0.5) * P.zone;
+    var z = -13 + Math.random() * P.zone;
+    if (x > -7.8 && x < 12.3 && z > -11.3 && z < -4.7) z = -4.5 + Math.random() * (P.zone - 9);
     var y = hautAleatoire ? Math.random() * P.hauteur : P.hauteur + Math.random() * 2;
     var longueur = 0.35 + Math.random() * 0.3;
     positions[k] = x; positions[k + 1] = y; positions[k + 2] = z;

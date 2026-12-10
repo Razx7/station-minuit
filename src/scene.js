@@ -3,6 +3,7 @@
 (function () {
   var R = SM.config.rendu, M = SM.config.menu;
   var t = 0, amplitude = M.amplitude, ratioMax = R.pixelRatioMax;
+  var fov = R.champVision, portrait = R.portrait;
   var cible = null;
 
   SM.scene = {
@@ -45,13 +46,24 @@
       this.renderer.setSize(l, h, false);
       this.camera.aspect = l / h;
       // Écran portrait : on élargit le champ pour garder la station visible.
-      this.camera.fov = l < h ? R.champVision * 1.45 : R.champVision;
+      this.camera.fov = l < h ? fov * portrait : fov;
       this.camera.updateProjectionMatrix();
     },
 
-    /** Oscillation lente de la caméra tant qu'on est hors de la nuit (menus). */
+    /** Brouillard et champ de vision : extérieur (menu) ou intérieur (nuit). */
+    ambiance: function (b, champ, facteurPortrait) {
+      if (!this.pret) return;
+      this.scene.fog.color.setHex(b.couleur);
+      this.scene.fog.near = b.proche;
+      this.scene.fog.far = b.loin;
+      this.scene.background.setHex(b.couleur);
+      fov = champ; portrait = facteurPortrait;
+      this.redimensionner();
+    },
+
+    /** Oscillation lente de la caméra au menu principal. */
     update: function (dt) {
-      if (!this.pret || SM.state.phase === 'nuit') return;
+      if (!this.pret || SM.state.phase !== 'titre') return;
       t += dt;
       var a = (t / M.periode) * Math.PI * 2, p = M.position;
       this.camera.position.set(p[0] + Math.sin(a) * amplitude, p[1] + Math.sin(a * 2) * amplitude * 0.12, p[2]);

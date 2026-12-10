@@ -2,8 +2,8 @@
 /* Boucle principale et démarrage : ordre d'initialisation et de mise à jour des modules. */
 (function () {
   var N = SM.config.nuit;
-  var ordre = ['options', 'scene', 'models', 'lights', 'weather', 'doors', 'cameras', 'power', 'ai',
-    'audio', 'ui', 'menu'];
+  var ordre = ['options', 'scene', 'textures', 'models', 'interior', 'lights', 'weather', 'view', 'fx',
+    'doors', 'cameras', 'power', 'ai', 'audio', 'ui', 'menu'];
   var dernier = 0, actif = false;
 
   function avancerNuit(dt) {
@@ -42,6 +42,7 @@
       d.nuitMax = Math.max(d.nuitMax, n);
       SM.save.ecrire(d);
       SM.state.nouvelleNuit(n);
+      SM.view.reinitialiser();
       SM.ui.afficherSeul(null);
     },
 

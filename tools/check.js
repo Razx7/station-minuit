@@ -38,6 +38,7 @@ const profils = [
 async function verifier(navigateur, profil) {
   const erreurs = [];
   const tactile = !!profil.options.hasTouch;
+  const vue = profil.options.viewport;
   const contexte = await navigateur.newContext(profil.options);
   const page = await contexte.newPage();
   page.on('console', m => {
@@ -88,6 +89,8 @@ async function verifier(navigateur, profil) {
   await appuyer('#form-options input[name="reduireFlashs"]');
   const opt = await page.evaluate(() => JSON.parse(localStorage.getItem(SM.config.options.cle) || '{}'));
   attendu(opt.volume === 40 && opt.qualite === 'basse' && opt.reduireFlashs === false, 'options mal sauvegardées : ' + JSON.stringify(opt));
+  // Bureau : retour en qualité haute (ombres) pour la suite ; mobile : reste en basse.
+  if (!tactile) await appuyer('#form-options input[name="qualite"][value="haute"]');
   await revenir('panneau-options');
   attendu((await etat()).ecran === 'menu-principal', 'retour depuis Options raté');
 
@@ -112,12 +115,48 @@ async function verifier(navigateur, profil) {
   attendu(await visible('#ecran-avertissement'), 'avertissement absent avant la première partie');
   await capture('avertissement');
   await appuyer('[data-action="commencer"]');
+  if (!tactile) await page.mouse.move(vue.width / 2, vue.height / 2);   // hors des bords : regard fixe
   await page.waitForTimeout(duree);
   let e = await etat();
   attendu(e.phase === 'nuit', 'la nuit ne s\'est pas lancée (phase : ' + e.phase + ')');
   attendu(e.temps > 0, 'le temps de la nuit n\'avance pas');
   attendu(await visible('#hud'), 'HUD invisible pendant la nuit');
   await capture('nuit');
+
+  // Budget de rendu : 4 lumières dynamiques au plus, mesures indicatives (GPU logiciel ici).
+  const rendu = await page.evaluate(() => new Promise(fin => {
+    let lumieres = 0;
+    SM.scene.scene.traverse(o => { if (o.isLight && !o.isHemisphereLight && !o.isAmbientLight) lumieres++; });
+    let images = 0; const debut = performance.now();
+    (function compter() { images++; if (performance.now() - debut < 1000) requestAnimationFrame(compter); else fin({
+      lumieres, images, appels: SM.scene.renderer.info.render.calls, triangles: SM.scene.renderer.info.render.triangles
+    }); })();
+  }));
+  attendu(rendu.lumieres <= 4, rendu.lumieres + ' lumières dynamiques (4 au plus)');
+  const ombres = await page.evaluate(() => [SM.scene.renderer.shadowMap.enabled, SM.options.get('qualite')]);
+  attendu(ombres[0] === (ombres[1] === 'haute'), `ombres ${ombres[0] ? 'actives' : 'inactives'} en qualité ${ombres[1]}`);
+  console.log(`[${profil.nom}] rendu (qualité ${ombres[1]}) : ${rendu.lumieres} lumières, ${rendu.appels} appels de dessin, ` +
+    `${rendu.triangles} triangles, ~${rendu.images} images/s (GPU logiciel, indicatif)`);
+
+  // Regard : gauche puis droite jusqu'à la butée de ±75°.
+  const lacet = () => page.evaluate(() => SM.view.lacet() * 180 / Math.PI);
+  const glisser = dx => page.evaluate(dx => {
+    const y = innerHeight / 2, x0 = innerWidth / 2, c = document.getElementById('rendu');
+    const ev = (type, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
+    ev('pointerdown', x0);
+    for (let i = 1; i <= 10; i++) ev('pointermove', x0 + dx * i / 10);
+    ev('pointerup', x0 + dx);
+  }, dx);
+  for (const [nom, signe] of [['gauche', 1], ['droite', -1]]) {
+    if (tactile) { await glisser(signe * vue.width * 0.9); await glisser(signe * vue.width * 0.9); }
+    else await page.mouse.move(signe > 0 ? 3 : vue.width - 3, vue.height / 2);
+    await page.waitForFunction(s => Math.abs(SM.view.lacet() - s * SM.view.lacetMax) < 0.02, signe,
+      { timeout: 10000 }).catch(() => {});
+    const a = await lacet();
+    attendu(Math.abs(Math.abs(a) - 75) < 1.5 && Math.sign(a) === signe, `regard ${nom} : ${a.toFixed(1)}° au lieu de ${signe * 75}°`);
+    await capture('nuit-' + nom);
+  }
+  if (!tactile) await page.mouse.move(vue.width / 2, vue.height / 2);
 
   // 6. Pause : Échap (bureau) ou bouton (mobile), temps figé, reprise
   if (tactile) await page.tap('#btn-pause'); else await page.keyboard.press('Escape');

@@ -4,7 +4,7 @@
   var C = SM.config.options;
   var valeurs = null;
   // Modules qui réagissent aux préférences via appliquerOptions(valeurs).
-  var abonnes = ['scene', 'lights', 'weather', 'audio', 'ui', 'menu'];
+  var abonnes = ['scene', 'lights', 'weather', 'view', 'fx', 'audio', 'ui', 'menu'];
 
   function charger() {
     var v = Object.assign({}, C.defaut);
