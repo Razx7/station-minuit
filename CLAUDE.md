@@ -38,4 +38,5 @@ Jeu d'horreur 3D (survie à la caméra, station-service, de nuit). **Français p
   (0 ; 1,38 ; −10,25) ; +x = gauche du joueur (réserve), −x = droite (parking).
 
 ## Skills
-`sm-gameplay`, `sm-3d`, `sm-interface`, `sm-verifier` (dans `.claude/skills/`).
+`sm-gameplay`, `sm-3d`, `sm-blender`, `sm-interface`, `sm-verifier` (dans `.claude/skills/`).
+Blender par MCP : `docs/blender-mcp.md`.

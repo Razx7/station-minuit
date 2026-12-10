@@ -186,6 +186,9 @@ python3 tools/blender/pompiste.py    # régénère src/modeles/pompiste.js et po
 `tools/blender/pompiste.blend` s'ouvre dans Blender pour regarder ou retoucher le modèle ;
 pour garder les retouches, les reporter dans le script, qui fait foi.
 
+Pour piloter Blender en direct depuis Claude Code (MCP Blender), voir
+`docs/blender-mcp.md` : installation et prompts prêts à coller.
+
 ## Vérifier
 
 ```bash
