@@ -142,9 +142,14 @@
 
   /** Partie de modèle Blender → BufferGeometry (groupes = index des matériaux). */
   function maillage(d) {
-    var q = binaire(d.p, Int16Array), p = new Float32Array(q.length), g = new THREE.BufferGeometry();
-    for (var i = 0; i < q.length; i++) p[i] = q[i] * d.s;
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    var g = new THREE.BufferGeometry();
+    function positions(b64) {
+      var q = binaire(b64, Int16Array), p = new Float32Array(q.length);
+      for (var i = 0; i < q.length; i++) p[i] = q[i] * d.s;
+      return new THREE.BufferAttribute(p, 3);
+    }
+    g.setAttribute('position', positions(d.p));
+    if (d.f) g.morphAttributes.position = d.f.map(positions);   // formes Blender (shape keys)
     g.setAttribute('normal', new THREE.BufferAttribute(binaire(d.n, Int8Array), 3, true));
     g.setIndex(new THREE.BufferAttribute(binaire(d.i, Uint16Array), 1));
     d.groupes.forEach(function (x) { g.addGroup(x[0], x[1], x[2]); });

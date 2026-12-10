@@ -4,21 +4,26 @@ Lancer :  python3 tools/blender/pompiste.py   (module « bpy » : pip install bp
 Produit : src/modeles/pompiste.js (données du jeu) et tools/blender/pompiste.blend.
 
 Corps : squelette de sommets + modificateur Peau (Skin) + Subdivision, puis matériaux
-par zone (mains et cou pâles, bande rouge, bottes). Tête séparée (pivot au cou) pour être
-penchée et secouée par le jeu : crâne allongé, orbites creuses, casquette à visière.
+par zone (mains et cou pâles, bande rouge, bottes), griffes noires, badge. Tête séparée
+(pivot au cou) : crâne allongé, orbites creuses, traînées noires, casquette à visière.
+Bouche : sourire fendu et 27 dents en aiguille, posés sur le visage par lancer de rayons ;
+une forme (shape key) « sourire » l'élargit et allonge les dents (morph target en jeu).
 """
 import math, os, sys
 import bpy, bmesh
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 import export_sm
 
 RACINE = os.path.dirname(os.path.dirname(ICI))
-MATERIAUX = ['tenue', 'peau', 'rouge', 'sombre', 'yeux']
+MATERIAUX = ['tenue', 'peau', 'rouge', 'sombre', 'yeux', 'dents', 'gencive']
 COULEURS = {'tenue': (0.03, 0.05, 0.07), 'peau': (0.62, 0.57, 0.46), 'rouge': (0.28, 0.02, 0.015),
-            'sombre': (0.012, 0.012, 0.014), 'yeux': (0.0, 0.0, 0.0)}
+            'sombre': (0.012, 0.012, 0.014), 'yeux': (0.0, 0.0, 0.0), 'dents': (0.45, 0.38, 0.22),
+            'gencive': (0.06, 0.004, 0.004)}
+GRIFFES = []        # (bout du doigt, direction)
 COU = Vector((0, -0.09, 1.91))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -82,9 +87,10 @@ for c in (-1, 1):
     poignet = chaine(dos, [(c * 0.27, 0.05, 1.7, 0.06), (c * 0.36, 0.03, 1.3, 0.048),
                            (c * 0.39, -0.03, 0.8, 0.034), (c * 0.395, -0.05, 0.7, 0.03, 0.022)])
     for k, d in enumerate((-0.035, 0.0, 0.035)):                   # doigts interminables
-        chaine(poignet, [(c * (0.395 + d * 0.3), -0.05 + d, 0.6, 0.011),
-                         (c * (0.39 + d * 0.5), -0.06 + d, 0.47 - abs(d), 0.009),
-                         (c * (0.385 + d * 0.5), -0.09 + d, 0.4 - abs(d), 0.006)])
+        bout = chaine(poignet, [(c * (0.395 + d * 0.3), -0.05 + d, 0.6, 0.011),
+                                (c * (0.39 + d * 0.5), -0.06 + d, 0.47 - abs(d), 0.009),
+                                (c * (0.385 + d * 0.5), -0.09 + d, 0.4 - abs(d), 0.006)])
+        GRIFFES.append((Vector(S[bout][0]), (Vector(S[bout][0]) - Vector(S[bout - 1][0])).normalized()))
 
 me = bpy.data.meshes.new('corps')
 me.from_pydata([s[0] for s in S], A, [])
@@ -115,6 +121,31 @@ for p in corps.data.polygons:              # matériaux par zone
         p.material_index = MATERIAUX.index('tenue')
     p.use_smooth = True
 
+# Détails du corps : griffes noires au bout des doigts, badge sur la poitrine
+bm = bmesh.new()
+bm.from_mesh(corps.data)
+arbre = BVHTree.FromBMesh(bm)
+
+
+def ajouter(bm, res, nom, lisse=False):
+    vs = set(res['verts'])
+    for f in bm.faces:
+        if all(v in vs for v in f.verts):
+            f.material_index = MATERIAUX.index(nom)
+            f.smooth = lisse
+
+
+for bout, dirn in GRIFFES:
+    m = Matrix.Translation(bout + dirn * 0.03) @ dirn.to_track_quat('-Z', 'Y').to_matrix().to_4x4()
+    ajouter(bm, bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=0.0075, radius2=0.0,
+                                      depth=0.07, matrix=m), 'sombre')
+hit = arbre.ray_cast(Vector((0.085, -1, 1.56)), Vector((0, 1, 0)))
+if hit[0]:
+    ajouter(bm, bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation(hit[0] - Vector((0, 0.004, 0)))
+                                      @ Matrix.Diagonal((0.065, 0.006, 0.038, 1))), 'dents')
+bm.to_mesh(corps.data)
+bm.free()
+
 # ---------- Tête : crâne allongé, orbites creuses, casquette ----------
 bm = bmesh.new()
 bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=1)
@@ -128,9 +159,30 @@ for v in bm.verts:
             v.co.y += 0.045 * (1 - d / 0.06)
 ORBITES = [Vector((ex, -0.12, 0.01)) for ex in (-0.045, 0.045)]
 for f in bm.faces:
-    c = f.calc_center_median()
     f.material_index = MATERIAUX.index('peau')
     f.smooth = True
+arbre = BVHTree.FromBMesh(bm)            # surface du visage, pour y poser les détails
+
+
+def surface(x, z, decal):
+    """Point du visage en (x, z), décollé de `decal` vers l'extérieur."""
+    loc, nor, _, _ = arbre.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
+    if loc is None:
+        return Vector((x, -0.06, z))
+    return loc + nor * decal
+
+
+# traînées noires sous les orbites, comme des larmes séchées
+for ex in (-0.045, 0.045):
+    bord = []
+    for k in range(7):
+        z = -0.012 - k * 0.012
+        l = 0.007 * (1 - k / 7) + 0.0015
+        dx = ex + math.sin(k * 1.3 + ex * 40) * 0.003
+        bord.append((bm.verts.new(surface(dx - l, z, 0.0012)), bm.verts.new(surface(dx + l, z, 0.0012))))
+    for (a, b), (c_, d) in zip(bord, bord[1:]):
+        f = bm.faces.new((a, c_, d, b))
+        f.material_index = MATERIAUX.index('yeux')
 # fond des orbites : ellipsoïdes noirs, étirés vers le bas, logés dans les creux
 for o in ORBITES:
     oeil = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=1,
@@ -160,12 +212,69 @@ appliquer(tete)
 for p in tete.data.polygons:
     p.use_smooth = True
 
+# ---------- Bouche : sourire fendu, dents en aiguilles ; forme « sourire » = grand ouvert ----------
+def bouche(t):
+    """Sommets et faces de la bouche ; même topologie pour t = 0 (rictus) et t = 1 (béant)."""
+    W, z0, lift = 0.055 + 0.045 * t, -0.088 - 0.008 * t, 0.025 + 0.035 * t
+    ouv = lambda u: (0.004 + 0.032 * t) * (1 - u * u) ** 0.6 + 0.0015
+    haut = lambda u: z0 + lift * u * u + ouv(u)
+    bas = lambda u: z0 + lift * u * u - ouv(u) * 1.2
+    V, F = [], []
+
+    def v(x, z, decal):
+        V.append(tuple(surface(x, z, decal)))
+        return len(V) - 1
+
+    N = 20                                                         # fond de la bouche
+    R = 5                                                          # rangées posées sur le visage bombé
+    cols = [[v(W * u, haut(u) + (bas(u) - haut(u)) * j / R, 0.0015) for j in range(R + 1)]
+            for u in (-1 + 2 * i / N for i in range(N + 1))]
+    for c1, c2 in zip(cols, cols[1:]):
+        for j in range(R):
+            F.append(((c1[j], c1[j + 1], c2[j + 1], c2[j]), 'gencive'))
+
+    def dent(u, bord, sens, longueur, largeur):
+        x, zb = W * u, bord(u)
+        bl, br = v(x - largeur, bord((x - largeur) / W), 0.0035), v(x + largeur, bord((x + largeur) / W), 0.0035)
+        dos = v(x, zb + sens * 0.004, 0.001)
+        pointe = v(x + u * 0.002, zb - sens * longueur, 0.008)
+        if sens > 0:
+            F.extend((((bl, pointe, br), 'dents'), ((br, pointe, dos), 'dents'), ((dos, pointe, bl), 'dents')))
+        else:
+            F.extend((((bl, br, pointe), 'dents'), ((br, dos, pointe), 'dents'), ((dos, bl, pointe), 'dents')))
+
+    long_ = lambda u: (0.014 + 0.014 * t) * (0.5 + 0.5 * (1 - u * u))
+    for k in range(14):                                            # rangée du haut, pointes vers le bas
+        u = -0.92 + 1.84 * k / 13
+        dent(u, haut, 1, long_(u), W * 0.042)
+    for k in range(13):                                            # rangée du bas, intercalée
+        u = -0.85 + 1.7 * k / 12
+        dent(u, bas, -1, long_(u) * 0.85, W * 0.04)
+    return V, F
+
+
+V0, F0 = bouche(0)
+V1, _ = bouche(1)
+me = bpy.data.meshes.new('bouche')
+me.from_pydata(V0, [], [f for f, _ in F0])
+bouche_ = objet('Bouche', me)
+for p, (_, nom) in zip(me.polygons, F0):
+    p.material_index = MATERIAUX.index(nom)
+    p.use_smooth = False
+bouche_.location = tete.location
+bouche_.shape_key_add(name='Base')
+forme = bouche_.shape_key_add(name='sourire')                     # le sourire qui s'élargit
+forme.value = 0
+for i, co in enumerate(V1):
+    forme.data[i].co = co
+
 # ---------- Export ----------
 bpy.context.view_layer.update()
 pc, nc = export_sm.partie(corps, MATERIAUX, Vector((0, 0, 0)))
 pt_, nt = export_sm.partie(tete, MATERIAUX, COU)
-print('triangles : corps %d, tête %d' % (nc, nt))
+pb, nb = export_sm.partie(bouche_, MATERIAUX, COU)
+print('triangles : corps %d, tête %d, bouche %d' % (nc, nt, nb))
 export_sm.ecrire(os.path.join(RACINE, 'src', 'modeles', 'pompiste.js'), 'pompiste',
-                 'Le Pompiste : maillage low-poly (corps + tête pivotant au cou).',
-                 MATERIAUX, {'corps': pc, 'tete': pt_})
+                 'Le Pompiste : corps, tête pivotant au cou, bouche à forme « sourire » (morph).',
+                 MATERIAUX, {'corps': pc, 'tete': pt_, 'bouche': pb})
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, 'pompiste.blend'), compress=True)

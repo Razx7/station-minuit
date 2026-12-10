@@ -49,6 +49,8 @@ SM.config = {
       reserve: [9.9, -9.5, -1.5708] }
   },
   // Tablette de surveillance : une seule caméra rendue à la fois, en basse résolution.
+  // Le Pompiste : sourire qui s'élargit (0 = rictus, 1 = béant), par seconde.
+  monstre: { sourire: { repos: 0.15, porte: 0.85, vitesse: 0.12, sursaut: 5 } },
   cameras: {
     touche: ' ',
     liste: [

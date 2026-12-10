@@ -148,11 +148,15 @@ Objectif : 60 images/s sur un téléphone moyen.
 ## Modèles Blender
 
 Le Pompiste est modélisé dans Blender, entièrement par script : `tools/blender/pompiste.py`
-(squelette + modificateur Peau, subdivision, allègement, matériaux par zone ; tête séparée
-pour pivoter au cou). `tools/blender/export_sm.py` écrit le maillage dans
+(squelette + modificateur Peau, subdivision, allègement, matériaux par zone, griffes noires ;
+tête séparée pour pivoter au cou, orbites creuses qui coulent). Sa bouche est un sourire
+fendu hérissé de 27 dents en aiguille, posé sur le visage par lancer de rayons ; une forme
+Blender (*shape key* « sourire ») l'élargit et allonge les dents. En jeu, c'est une *morph
+target* : le sourire s'élargit lentement tant qu'il attend à une porte, et s'ouvre en grand
+au sursaut (réglages : `monstre.sourire` dans config.js). `tools/blender/export_sm.py` écrit le maillage dans
 `src/modeles/pompiste.js` : positions et normales quantifiées en base64, décodées par
 `SM.models.maillage()`. Pas de chargeur glTF ni de fichier binaire à télécharger : le jeu
-reste une page qui marche en `file://`. Environ 3 300 triangles, 5 matériaux.
+reste une page qui marche en `file://`. Environ 3 650 triangles, 7 matériaux.
 
 ```bash
 pip install bpy                      # Blender en module Python (pas besoin de l'interface)

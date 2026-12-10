@@ -211,6 +211,7 @@ async function verifier(navigateur, profil) {
   attendu(e.lum && e.lampe > 0, 'la lumière gauche ne s\'allume pas');
   attendu(e.vu && e.alerte, 'Pompiste invisible ou alerte absente lumière allumée');
   await capture('pompiste');
+  attendu(await attendre(() => SM.monster.sourire() > 0.2), 'le sourire du Pompiste ne s\'élargit pas à la porte');
   if (tactile) await page.locator('[data-defense="lumiere-gauche"]').dispatchEvent('pointerup');
   else await page.keyboard.up('q');
   await page.waitForTimeout(150);
@@ -233,6 +234,7 @@ async function verifier(navigateur, profil) {
   attendu(await attendre(() => !!SM.state.attaque), 'pas d\'attaque avec le rideau levé');
   await page.waitForTimeout(350);
   await capture('attaque');
+  attendu(await ev(() => SM.monster.sourire() > 0.9), 'sursaut : sourire pas grand ouvert');
   attendu(await attendre(() => SM.state.phase === 'defaite'), 'pas d\'écran de défaite après l\'attaque');
   attendu((await page.textContent('#fin-titre')).includes('rideau'), 'message de défaite (porte) incorrect');
 

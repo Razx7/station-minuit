@@ -3,6 +3,7 @@
 Chaque partie devient { pivot, s, p, n, i, groupes } :
   p : positions Int16 quantifiées (× s), relatives au pivot, repère Three (Y en haut)
   n : normales Int8 normalisées ; i : indices Uint16 ; groupes : [début, nombre, matériau]
+  f : (facultatif) formes Blender (shape keys) → morph targets Three, mêmes sommets, même s
 Le tout en base64, décodé par SM.models.maillage(). Fonctionne en file:// (simple script).
 """
 import base64, struct, bpy
@@ -33,7 +34,7 @@ def partie(obj, materiaux, pivot):
             k = (l.vertex_index, round(n.x, 2), round(n.y, 2), round(n.z, 2), mat)
             if k not in cles:
                 cles[k] = len(sommets)
-                sommets.append((vers_three(me.vertices[l.vertex_index].co - pivot), vers_three(n)))
+                sommets.append((vers_three(me.vertices[l.vertex_index].co - pivot), vers_three(n), l.vertex_index))
             tri.append(cles[k])
         tris.append((mat, tri))
     obj.evaluated_get(dg).to_mesh_clear()
@@ -45,12 +46,21 @@ def partie(obj, materiaux, pivot):
             groupes.append([len(index), 0, mat])
         groupes[-1][1] += 3
         index.extend(tri)
-    m = max(abs(c) for p, _ in sommets for c in p) or 1
+    formes = []      # shape keys (sans modificateur : indices de sommets identiques)
+    if obj.data.shape_keys:
+        ref = obj.data.shape_keys.reference_key     # base = forme de référence, quelles que soient les valeurs
+        sommets = [(vers_three(obj.matrix_world @ ref.data[v].co - pivot), n, v) for _, n, v in sommets]
+        for k in obj.data.shape_keys.key_blocks[1:]:
+            formes.append([vers_three(obj.matrix_world @ k.data[v].co - pivot) for _, _, v in sommets])
+    m = max([abs(c) for p, _, _ in sommets for c in p] + [abs(c) for f in formes for p in f for c in p]) or 1
     s = m / 32767
-    pos = [int(round(c / s)) for p, _ in sommets for c in p]
-    nor = [max(-127, min(127, int(round(c * 127)))) for _, n in sommets for c in n]
-    return {'pivot': [round(c, 4) for c in vers_three(pivot)], 's': s, 'p': _b64('h', pos),
-            'n': _b64('b', nor), 'i': _b64('H', index), 'groupes': groupes}, len(tris)
+    pos = [int(round(c / s)) for p, _, _ in sommets for c in p]
+    nor = [max(-127, min(127, int(round(c * 127)))) for _, n, _ in sommets for c in n]
+    d = {'pivot': [round(c, 4) for c in vers_three(pivot)], 's': s, 'p': _b64('h', pos),
+         'n': _b64('b', nor), 'i': _b64('H', index), 'groupes': groupes}
+    if formes:
+        d['f'] = [_b64('h', [int(round(c / s)) for p in f for c in p]) for f in formes]
+    return d, len(tris)
 
 
 def ecrire(chemin, nom, description, materiaux, parties):
